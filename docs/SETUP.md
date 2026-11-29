@@ -60,24 +60,34 @@ Check: `curl https://api.leadveed.com/health` should answer `{"ok":true}` once D
 
 ## 4. First data import
 
-By default LeadVeed imports **the whole world** (about 60 million places). Two settings in
+LeadVeed starts with its **launch markets**: the US, UK, Canada, Australia, India, Pakistan and the Gulf
+(UAE, Saudi Arabia, Qatar, Kuwait, Bahrain, Oman). That is about 27 million leads. Two settings in
 `/etc/leadveed/leadveed.env` control this:
 
-- `LEADVEED_COUNTRIES` (empty = whole world) decides what goes into Postgres. Every lead page, unlock and
-  export works for every country.
+- `LEADVEED_COUNTRIES` decides what goes into Postgres. Every lead page, unlock and export works for every
+  imported country. Add countries later as customers ask for them (comma separated ISO codes), then run
+  `sudo systemctl start leadveed-import` again.
 - `TYPESENSE_COUNTRIES` decides which countries also get Typesense, the in-memory search engine that gives
-  instant, typo-tolerant results. The whole world doesn't fit in this server's 24 GB of RAM, so the default
-  is Pakistan, the Gulf, the UK, Canada, Australia and India. Searches in any other country, or with no
-  country picked, are answered by Postgres instead: a bit slower (usually well under a second for a
-  country + city search) but complete. Add countries as you see demand, then run
+  instant, typo-tolerant results. The server's 24 GB of RAM can't hold everything next to Postgres, so the
+  default is Pakistan, the Gulf, the UK, Canada, Australia and India. Searches in any other country
+  (including the US) or with no country picked are answered by Postgres instead: a bit slower (usually well
+  under a second for a country + city search) but complete. Add countries as you see demand, then run
   `python -m leadveed_pipeline index`. Watch memory with `free -h` and keep a few GB spare.
 
-Disk: a world import needs roughly 150 GB at its peak (download, working files and the database) and settles
-around 90 GB, so give the VM the full 200 GB boot volume.
+Sizes measured on release 2026-11-18.0 (Overture has 90M places in total; about 85% pass the quality
+filters; Postgres uses about 1.4 KB per lead):
+
+| Import | Leads | Database | Peak disk during the first import |
+| --- | --- | --- | --- |
+| Launch markets (default) | ~27M | ~40 GB | ~80 GB |
+| Whole world (`LEADVEED_COUNTRIES=` empty) | ~77M | ~110 GB | over 200 GB: doesn't fit the free disk yet |
+
+The whole world needs the loader to work in batches first, so don't empty `LEADVEED_COUNTRIES` on the free
+server. Downloading Overture is quick (a full scan takes a few minutes); merging and loading take longer.
 
 ```bash
 sudo systemctl start leadveed-import
-journalctl -fu leadveed-import        # follow progress; 4-8 hours the first time for the whole world
+journalctl -fu leadveed-import        # follow progress; roughly 2-4 hours the first time
 ```
 
 After that the nightly timer checks for a new Overture release and imports it automatically (about monthly).
