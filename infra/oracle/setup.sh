@@ -156,6 +156,6 @@ Next steps:
      then: sudo systemctl restart leadveed-api
   2. Edit $WEB_ENV and fill in the Google, Resend and Paddle values,
      then: sudo /srv/leadveed/app/infra/oracle/deploy.sh
-  3. Start the first import now (4-8 hours for the whole world):
+  3. Start the first import now (roughly 2-4 hours for the launch markets):
        sudo systemctl start leadveed-import && journalctl -fu leadveed-import
 DONE
