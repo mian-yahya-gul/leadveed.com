@@ -20,6 +20,11 @@ ARCH=$(dpkg --print-architecture)   # arm64 on Ampere
 
 log "System packages"
 export DEBIAN_FRONTEND=noninteractive
+# A fresh Ubuntu server runs its own updates in the background for the first few minutes.
+# Wait for them instead of failing on the package lock.
+echo 'DPkg::Lock::Timeout "600";' > /etc/apt/apt.conf.d/90leadveed-lock-wait
+wait_apt() { while fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock >/dev/null 2>&1; do sleep 5; done; }
+wait_apt
 # ufw conflicts with iptables-persistent, which keeps the firewall rules below across reboots.
 apt-get remove -y -q ufw >/dev/null 2>&1 || true
 apt-get update -q
@@ -29,9 +34,13 @@ apt-get install -y -q ca-certificates curl gnupg git build-essential python3 pyt
 
 log "Node.js 22"
 if ! command -v node >/dev/null || [[ $(node -v) != v22* ]]; then
+  wait_apt
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  # Ubuntu's own nodejs (v18, no npm) may already be in; replace it with NodeSource's.
+  apt-get remove -y -q nodejs libnode109 >/dev/null 2>&1 || true
   apt-get install -y -q nodejs
 fi
+[[ $(node -v) == v22* ]] && command -v npm >/dev/null || { echo "Node.js 22 with npm did not install. Run this script again."; exit 1; }
 
 log "Caddy"
 if ! command -v caddy >/dev/null; then
