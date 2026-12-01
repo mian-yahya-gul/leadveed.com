@@ -37,7 +37,7 @@ export function CountryPicker({ countries, current, compact }: { countries: { co
     <div className="card flex flex-col items-center px-6 py-14 text-center">
       <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600"><Globe2 className="h-6 w-6" /></span>
       <h2 className="mt-5 text-xl font-bold text-ink-950">Choose your country to begin</h2>
-      <p className="mt-2 max-w-md text-sm leading-6 text-ink-500">The free plan covers one country. Pick the market you sell into and the database opens on it. You can change it later on your account page. Paid plans search every country at once.</p>
+      <p className="mt-2 max-w-md text-sm leading-6 text-ink-500">The free plan covers one country. Pick the market you sell into and the database opens on it. You can change it later on your account page. Paid plans cover every country.</p>
       {form}
       {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
     </div>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { config } from "../config.js";
 import { pool } from "./db.js";
+import { useWorld, worldSearch } from "./world.js";
 
 const bool = z.enum(["true", "false", "1", "0", "yes", "no", "any"]).optional()
   .transform((v) => (v === undefined || v === "any" ? undefined : ["true", "1", "yes"].includes(v)));
@@ -44,7 +45,7 @@ export interface SearchResult {
   ids: string[];
   facets: Record<string, Facet[]>;
   tookMs: number;
-  backend: "typesense" | "postgres";
+  backend: "typesense" | "postgres" | "world";
 }
 
 // ---------------------------------------------------------------------------
@@ -188,8 +189,8 @@ async function postgresSearch(q: SearchQuery, withSummary = true): Promise<Searc
 
 /**
  * Typesense holds the busiest countries in memory for instant, typo-tolerant search.
- * Everything else (and world-wide searches when Typesense holds only some countries)
- * is answered by Postgres, which has every lead.
+ * The other main markets (and searches with no country) are answered by Postgres.
+ * Countries outside the main markets are answered from the world files (world.ts).
  */
 export function useTypesense(q: SearchQuery): boolean {
   if (!config.typesenseUrl) return false;
@@ -199,6 +200,7 @@ export function useTypesense(q: SearchQuery): boolean {
 }
 
 export async function search(q: SearchQuery, opts: { summary?: boolean } = {}): Promise<SearchResult> {
+  if (useWorld(q)) return worldSearch(q, opts.summary ?? true);
   return useTypesense(q) ? typesenseSearch(q) : postgresSearch(q, opts.summary ?? true);
 }
 

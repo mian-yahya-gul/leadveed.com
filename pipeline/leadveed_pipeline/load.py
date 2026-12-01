@@ -31,18 +31,31 @@ CREATE UNLOGGED TABLE places_staging (
 
 # Small summary tables behind autocomplete and the landing-page counters,
 # so those never scan the whole places table.
+# Only the countries this import covers are refreshed: the rest-of-world build (world.py)
+# keeps its own rows in these tables.
 REFRESH_STATS = """
-TRUNCATE country_stats, city_stats, category_stats;
+DELETE FROM country_stats WHERE {scope};
+DELETE FROM city_stats WHERE {scope};
+DELETE FROM category_stats WHERE {scope};
 INSERT INTO country_stats (country, n, with_website, with_phone, with_email, avg_quality)
   SELECT country, count(*), count(*) FILTER (WHERE cardinality(websites) > 0),
          count(*) FILTER (WHERE cardinality(phones) > 0), count(*) FILTER (WHERE cardinality(emails) > 0),
          avg(quality_score)
-  FROM places WHERE country IS NOT NULL GROUP BY 1;
+  FROM places WHERE country IS NOT NULL AND {scope} GROUP BY 1;
 INSERT INTO city_stats (country, city, n)
-  SELECT country, city, count(*) FROM places WHERE city IS NOT NULL AND country IS NOT NULL GROUP BY 1, 2 HAVING count(*) >= 3;
+  SELECT country, city, count(*) FROM places WHERE city IS NOT NULL AND country IS NOT NULL AND {scope}
+  GROUP BY 1, 2 HAVING count(*) >= 3;
 INSERT INTO category_stats (country, category, n)
-  SELECT country, c, count(*) FROM places, unnest(categories) c WHERE country IS NOT NULL GROUP BY 1, 2;
+  SELECT country, c, count(*) FROM places, unnest(categories) c WHERE country IS NOT NULL AND {scope} GROUP BY 1, 2;
 """
+
+
+def _scope(countries: list[str] | None) -> tuple[str, tuple]:
+    """SQL condition (and its parameters) for the countries an import owns; None = all."""
+    if not countries:
+        return "TRUE", ()
+    return "country::text = ANY(%s)", ([c.upper() for c in countries],)
+
 
 UPSERT = """
 INSERT INTO places AS p (id, name, name_norm, category, category_label, category_group, categories, brand, street, city,
@@ -68,7 +81,8 @@ ON CONFLICT (id) DO UPDATE SET
 """
 
 
-def load_csv(dsn: str, csv_path: Path, release: str) -> dict:
+def load_csv(dsn: str, csv_path: Path, release: str, countries: list[str] | None = None) -> dict:
+    scope, scope_args = _scope(countries)
     with psycopg.connect(dsn, autocommit=False) as conn:
         cur = conn.cursor()
         cur.execute("INSERT INTO imports (source, release) VALUES ('merged', %s) RETURNING id", (release,))
@@ -94,8 +108,10 @@ def load_csv(dsn: str, csv_path: Path, release: str) -> dict:
         cur.execute(UPSERT)
         upserted = cur.rowcount
         # Leads absent from two imports in a row have closed or been withdrawn from the sources.
-        cur.execute("""UPDATE places p SET missed_releases = missed_releases + 1
-                       WHERE NOT EXISTS (SELECT 1 FROM places_staging s WHERE s.id = p.id)""")
+        # Only this import's countries count: other countries' rows are copies of rest-of-world
+        # leads that people opened, and they are refreshed from the world files instead.
+        cur.execute(f"""UPDATE places p SET missed_releases = missed_releases + 1
+                        WHERE NOT EXISTS (SELECT 1 FROM places_staging s WHERE s.id = p.id) AND {scope}""", scope_args)
         cur.execute("DELETE FROM places WHERE missed_releases >= 2")
         pruned = cur.rowcount
         # Duplicates folded into another lead go straight away.
@@ -112,7 +128,9 @@ def load_csv(dsn: str, csv_path: Path, release: str) -> dict:
                     (rows_in, rows_new, upserted - rows_new, f"suppressed={suppressed} pruned={pruned}", import_id))
         conn.commit()
         cur.execute("ANALYZE places")
-        cur.execute(REFRESH_STATS)
+        for stmt in REFRESH_STATS.format(scope=scope).split(";"):
+            if stmt.strip():
+                cur.execute(stmt, scope_args if "%s" in stmt else None)
         conn.commit()
     stats = {"rows_in": rows_in, "new": rows_new, "updated": upserted - rows_new, "suppressed": suppressed, "pruned": pruned}
     log.info("load: %s", stats)

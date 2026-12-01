@@ -4,6 +4,7 @@
   leadveed-pipeline run --skip-download # re-merge files already on disk
   leadveed-pipeline check               # print latest releases and whether an import is due
   leadveed-pipeline index               # rebuild Typesense from Postgres only
+  leadveed-pipeline world               # rest-of-world Parquet files (countries not in LEADVEED_COUNTRIES)
 
 Settings come from environment variables (see infra/oracle/leadveed.env.example):
   DATABASE_URL, TYPESENSE_URL, TYPESENSE_API_KEY, LEADVEED_DATA_DIR,
@@ -20,7 +21,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import alltheplaces, index, load, merge, overture
+from . import alltheplaces, index, load, merge, overture, world
 
 log = logging.getLogger("leadveed")
 
@@ -93,7 +94,7 @@ def cmd_run(args) -> int:
     if args.skip_load:
         log.info("Skipping load (--skip-load). CSV at %s", csv_path)
         return 0
-    stats["load"] = load.load_csv(os.environ["DATABASE_URL"], csv_path, release)
+    stats["load"] = load.load_csv(os.environ["DATABASE_URL"], csv_path, release, countries)
     if os.environ.get("TYPESENSE_URL"):
         stats["indexed"] = index.rebuild(os.environ["DATABASE_URL"], os.environ["TYPESENSE_URL"],
                                          os.environ["TYPESENSE_API_KEY"])
@@ -106,6 +107,33 @@ def cmd_run(args) -> int:
     st.update({"overture": release, "alltheplaces": atp_run, "last_stats": stats})
     write_state(data_dir, st)
     log.info("Import finished: %s", json.dumps(stats, default=str))
+    return 0
+
+
+def cmd_world(args) -> int:
+    """Every country outside LEADVEED_COUNTRIES, as Parquet files the API searches with DuckDB."""
+    data_dir = Path(args.data_dir)
+    main = env_countries()
+    if not main:
+        log.info("world: LEADVEED_COUNTRIES is empty, so every country is already in Postgres; nothing to do")
+        return 0
+    st = read_state(data_dir)
+    release = args.release or overture.latest_release()
+    if not args.force and st.get("world") == release:
+        log.info("world: %s already built; use --force to redo", release)
+        return 0
+    atp_run, atp_file = (None, None) if args.no_atp else world.atp_world_file(data_dir)
+    stats = world.build(
+        data_dir, release, main,
+        raw_file=Path(args.overture_file) if args.overture_file else None,
+        atp_file=atp_file, dsn=os.environ.get("DATABASE_URL"), memory_limit=world.default_memory(),
+        min_confidence=float(os.environ.get("LEADVEED_MIN_CONFIDENCE", "0.3")),
+        keep_raw=bool(args.overture_file))
+    if atp_file:
+        atp_file.unlink(missing_ok=True)
+    st = read_state(data_dir)  # the monthly import may have written it meanwhile
+    st.update({"world": release, "world_alltheplaces": atp_run, "world_stats": stats})
+    write_state(data_dir, st)
     return 0
 
 
@@ -128,6 +156,12 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--skip-load", action="store_true")
     r.add_argument("--force", action="store_true")
     r.set_defaults(fn=cmd_run)
+    w = sub.add_parser("world", help="build the rest-of-world Parquet files")
+    w.add_argument("--release", help="Overture release, default latest")
+    w.add_argument("--overture-file", help="use a local Overture parquet instead of downloading")
+    w.add_argument("--no-atp", action="store_true", help="skip All The Places")
+    w.add_argument("--force", action="store_true")
+    w.set_defaults(fn=cmd_world)
     sub.add_parser("check").set_defaults(fn=cmd_check)
     sub.add_parser("index").set_defaults(fn=cmd_index)
     args = p.parse_args(argv)

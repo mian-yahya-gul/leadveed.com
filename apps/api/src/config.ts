@@ -14,6 +14,12 @@ export const config = {
   typesenseKey: process.env.TYPESENSE_API_KEY ?? "",
   /** Countries held in Typesense (fast search). Empty = all. Other countries are searched in Postgres. */
   typesenseCountries: (process.env.TYPESENSE_COUNTRIES ?? "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean),
+  /** Countries imported into Postgres (LEADVEED_COUNTRIES). Empty = every country is in Postgres. */
+  mainCountries: (process.env.LEADVEED_COUNTRIES ?? "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean),
+  /** Rest-of-world Parquet files (pipeline `world` command), searched with DuckDB. */
+  worldDir: process.env.LEADVEED_WORLD_DIR ?? `${process.env.LEADVEED_DATA_DIR ?? "/srv/leadveed/data"}/world/leads`,
+  worldMemory: process.env.WORLD_DUCKDB_MEMORY ?? "1GB",
+  worldThreads: Number(process.env.WORLD_DUCKDB_THREADS ?? 2),
   siteUrl: process.env.SITE_URL ?? "http://localhost:3000",
   resendKey: process.env.RESEND_API_KEY ?? "",
   emailFrom: process.env.EMAIL_FROM ?? "LeadVeed <hello@leadveed.com>",

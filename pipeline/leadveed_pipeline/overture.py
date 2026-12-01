@@ -47,8 +47,10 @@ def latest_release(fs: pafs.S3FileSystem | None = None) -> str:
     return names[-1]
 
 
-def _country_mask(addr, wanted: pa.Array) -> pa.Array:
-    """True where addresses[0].country is in `wanted` (vectorised, null safe)."""
+def _country_mask(addr, wanted: pa.Array, invert: bool = False) -> pa.Array:
+    """True where addresses[0].country is in `wanted` (vectorised, null safe).
+
+    invert=True: true where a country is present and NOT in `wanted`."""
     if isinstance(addr, pa.ChunkedArray):
         addr = addr.combine_chunks()
     offsets = addr.offsets.to_numpy(zero_copy_only=False)
@@ -59,17 +61,21 @@ def _country_mask(addr, wanted: pa.Array) -> pa.Array:
     if len(countries) == 0:
         return pa.array(np.zeros(len(addr), dtype=bool))
     picked = pc.take(countries, pa.array(first, type=pa.int64()))
+    known = pc.is_valid(picked).to_numpy(zero_copy_only=False)
     hit = pc.fill_null(pc.is_in(picked, value_set=wanted), False).to_numpy(zero_copy_only=False)
-    return pa.array(hit & valid)
+    return pa.array((known & ~hit & valid) if invert else (hit & valid))
 
 
 def download(release: str, out: Path, countries: list[str] | None = None,
-             bbox: tuple[float, float, float, float] | None = None) -> int:
+             bbox: tuple[float, float, float, float] | None = None,
+             exclude: list[str] | None = None) -> int:
     """Stream the places theme for `release` into `out`. Returns rows written.
 
     countries: ISO-3166 alpha-2 codes. Rows whose first address country is in
                the list are kept (all rows when None).
     bbox:      (xmin, ymin, xmax, ymax), mostly useful for small test pulls.
+    exclude:   ISO codes to leave out; rows with no country are left out too. Used for the
+               rest-of-world file, which holds every country not imported into Postgres.
     """
     fs = _fs()
     path = f"{BUCKET}/release/{release}/theme=places/type=place/"
@@ -80,6 +86,7 @@ def download(release: str, out: Path, countries: list[str] | None = None,
         flt = ((ds.field(("bbox", "xmin")) >= x0) & (ds.field(("bbox", "xmax")) <= x1)
                & (ds.field(("bbox", "ymin")) >= y0) & (ds.field(("bbox", "ymax")) <= y1))
     wanted = pa.array([c.upper() for c in countries]) if countries else None
+    unwanted = pa.array([c.upper() for c in exclude]) if exclude else None
 
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".part")
@@ -94,6 +101,10 @@ def download(release: str, out: Path, countries: list[str] | None = None,
             continue
         if wanted is not None:
             batch = batch.filter(_country_mask(batch.column("addresses"), wanted))
+            if batch.num_rows == 0:
+                continue
+        if unwanted is not None:
+            batch = batch.filter(_country_mask(batch.column("addresses"), unwanted, invert=True))
             if batch.num_rows == 0:
                 continue
         table = pa.Table.from_batches([batch])
