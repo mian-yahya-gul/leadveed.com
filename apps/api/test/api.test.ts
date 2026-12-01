@@ -224,7 +224,7 @@ d("api", async () => {
     expect((await rpc({ jsonrpc: "2.0", method: "notifications/initialized" })).statusCode).toBe(202);
     const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     expect(tools.json().result.tools.map((t: { name: string }) => t.name)).toContain("search_leads");
-    const call = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "search_leads", arguments: { q: "school", per_page: 3 } } });
+    const call = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "search_leads", arguments: { per_page: 3 } } });
     const out = JSON.parse(call.json().result.content[0].text);
     expect(out.leads.length).toBeGreaterThan(0);
     for (const l of out.leads) expect(l.country).toBe("PK");     // free plan: their one country
