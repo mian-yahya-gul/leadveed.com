@@ -29,8 +29,8 @@ export default async function Checkout({ searchParams }: { searchParams: SP }) {
       <Logo />
       <div className="my-auto py-16 text-center">
         <h1 className="text-3xl font-extrabold text-ink-950">{details.name} plan</h1>
-        <p className="mt-2 text-ink-500">${details.price} a month · {details.credits.toLocaleString("en-US")} lead unlocks every month. Cancel any time.</p>
-        {token ? (
+        <p className="mt-2 text-ink-500">${details.price} a month · {details.credits.toLocaleString("en-US")} records every month. Cancel any time.</p>
+        {token && paddlePriceId(plan) ? (
           <PaddleCheckout
             token={token}
             sandbox={process.env.PADDLE_ENV === "sandbox"}

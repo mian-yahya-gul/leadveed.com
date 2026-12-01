@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, List, Map as MapIcon, SearchX, ServerCrash, UserPlus } from "lucide-react";
 import { auth } from "@/auth";
+import { CountryPicker } from "@/components/CountryPicker";
 import { Filters } from "@/components/Filters";
+import { SearchActions } from "@/components/SearchActions";
+import { SummaryStrip } from "@/components/SummaryStrip";
 import { Header } from "@/components/Header";
 import { LeadMap } from "@/components/LeadMap";
 import { ResultsTable } from "@/components/ResultsTable";
 import { SortSelect } from "@/components/SortSelect";
-import { ApiError, getStats, search } from "@/lib/api";
+import { ApiError, getMe, getStats, search } from "@/lib/api";
 import { countryName, humanize, nf } from "@/lib/format";
 import { groupLabel } from "@/lib/groups";
 import type { SearchResponse } from "@/lib/types";
@@ -23,7 +26,7 @@ function flat(sp: SP): Record<string, string> {
 function title(q: Record<string, string>): string {
   const what = q.category ? `${humanize(q.category)} leads` : q.group ? groupLabel(q.group) : q.q ? `“${q.q}”` : "Businesses";
   const where = q.city ?? (q.country ? countryName(q.country) : "");
-  const extra = q.has_website === "false" ? " without a website" : "";
+  const extra = q.has_website === "false" ? " without a website" : q.pagespeed_max ? " with slow websites" : q.real_website === "true" ? " with their own website" : "";
   return `${what}${extra}${where ? ` in ${where}` : ""}`;
 }
 
@@ -38,14 +41,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const { view: _v, ...apiQuery } = q;
   const qs = new URLSearchParams({ per_page: "25", ...apiQuery }).toString();
   const [session, stats] = await Promise.all([auth(), getStats()]);
+  const me = session?.user ? await getMe() : null;
+  const lockedCountry = me?.plan.oneCountry ? me.user.home_country : null;
 
   let data: SearchResponse | null = null;
-  let error: "signin" | "down" | null = null;
+  let error: "signin" | "down" | "country" | null = null;
   try {
     data = await search(qs);
   } catch (e) {
-    error = e instanceof ApiError && e.status === 401 ? "signin" : "down";
+    error = e instanceof ApiError && e.status === 401 ? "signin" : e instanceof ApiError && e.status === 409 ? "country" : "down";
   }
+  if (lockedCountry) q.country = lockedCountry;
 
   const page = Number(q.page ?? 1);
   const pages = data ? Math.max(1, Math.ceil(data.found / data.perPage)) : 1;
@@ -60,7 +66,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       <Header />
       <main className="mx-auto grid w-full max-w-[1500px] flex-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[280px_1fr]">
         <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2">
-          <Filters countries={stats?.byCountry ?? []} />
+          <Filters countries={stats?.byCountry ?? []} lockedCountry={lockedCountry} />
         </div>
         <section className="min-w-0">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -70,7 +76,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 {data ? <><b className="text-ink-800">{nf.format(data.found)}</b> businesses found{data.found >= 100000 ? "+" : ""} · {data.tookMs} ms</> : " "}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {data && <SearchActions query={apiQuery} signedIn={!!session?.user} defaultName={title(q)} />}
               <SortSelect value={q.sort ?? "relevance"} />
               <div className="flex rounded-xl bg-ink-100/70 p-1 text-xs font-semibold">
                 <Link href={link({ view: null })} scroll={false} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 ${view === "list" ? "bg-white text-ink-950 shadow-sm" : "text-ink-500"}`}><List className="h-3.5 w-3.5" /> List</Link>
@@ -78,6 +85,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               </div>
             </div>
           </div>
+
+          {data?.summary && data.found > 0 && <SummaryStrip s={data.summary} capped={data.found >= 100000} />}
 
           {data?.facets?.category_label && data.facets.category_label.length > 1 && !q.category && (
             <div className="mb-5 flex flex-wrap gap-2">
@@ -93,9 +102,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           {error === "down" && (
             <Empty icon={ServerCrash} title="Search is warming up" text="We couldn't reach the lead database just now. Please try again in a minute." />
           )}
+          {error === "country" && <CountryPicker countries={stats?.byCountry ?? []} />}
           {error === "signin" && (
-            <Empty icon={UserPlus} title="Create a free account to keep browsing" text="Visitors can see the first few pages. Sign up free to see every result and unlock 25 leads.">
-              <Link href={`/login?signup=1&next=${encodeURIComponent(link({}))}`} className="btn-primary mt-6">Get 25 free leads</Link>
+            <Empty icon={UserPlus} title="Create a free account to keep browsing" text="Visitors can see the first few pages. Sign up free to see every result and get 100 records every month.">
+              <Link href={`/login?signup=1&next=${encodeURIComponent(link({}))}`} className="btn-primary mt-6">Get 100 free leads a month</Link>
             </Empty>
           )}
           {data && data.hits.length === 0 && (

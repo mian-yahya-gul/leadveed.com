@@ -40,7 +40,11 @@ export function ResultsTable({ initial, signedIn, query, found }: Props) {
       const r = await fetch("/api/unlock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids }) });
       const d = await r.json();
       if (r.status === 402) {
-        setToast({ kind: "err", text: `You need ${d.needed} credits and have ${d.balance}.`, action: { label: "Get more credits", href: "/pricing" } });
+        setToast({ kind: "err", text: `You need ${d.needed} records and have ${d.balance} left this month.`, action: { label: "See plans", href: "/pricing" } });
+        return;
+      }
+      if (r.status === 403) {
+        setToast({ kind: "err", text: "The free plan unlocks leads in your own country.", action: { label: "Upgrade", href: "/pricing" } });
         return;
       }
       if (!r.ok) throw new Error(d.error ?? "failed");
@@ -78,7 +82,7 @@ export function ResultsTable({ initial, signedIn, query, found }: Props) {
           </>
         )}
         <button className="btn-outline btn-sm ml-auto" onClick={() => (signedIn ? setExportOpen(true) : needLogin())}>
-          <Download className="h-3.5 w-3.5" /> Export CSV
+          <Download className="h-3.5 w-3.5" /> Export
         </button>
       </div>
 
@@ -132,7 +136,10 @@ export function ResultsTable({ initial, signedIn, query, found }: Props) {
                     ) : <NoWebsiteTag />}
                   </td>
                   <td className="px-3 py-3.5 align-top"><Signals lead={l} /></td>
-                  <td className="px-3 py-3.5 align-top"><QualityBadge score={l.quality.score} grade={l.quality.grade} /></td>
+                  <td className="px-3 py-3.5 align-top">
+                    <QualityBadge score={l.quality.score} grade={l.quality.grade} />
+                    {l.confidence !== null && <div className="mt-1 text-[11px] tabular-nums text-ink-400" title="How sure the sources are that this business exists as listed">conf {l.confidence.toFixed(2)}</div>}
+                  </td>
                   <td className="px-3 py-3.5 text-right align-top">
                     {l.unlocked ? (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600"><Check className="h-3.5 w-3.5" /> Unlocked</span>
@@ -173,6 +180,8 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
 }) {
   const [mode, setMode] = useState<"selected" | "query">(selected.length ? "selected" : "query");
   const [limit, setLimit] = useState(Math.min(found, 100));
+  const [format, setFormat] = useState<"csv" | "xlsx" | "html">("csv");
+  const [title, setTitle] = useState("");
   const [preview, setPreview] = useState<{ rows: number; alreadyUnlocked: number; cost: number; balance: number; cap: number } | null>(null);
   const [working, setWorking] = useState(false);
 
@@ -192,17 +201,18 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
     setWorking(true);
     try {
       const partial = preview ? preview.cost > preview.balance : false;
-      const r = await fetch("/api/export", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, partial }) });
+      const r = await fetch("/api/export", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...body, partial, format, ...(format === "html" && title.trim() ? { title: title.trim() } : {}) }) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        onDone({ kind: "err", text: d.error === "not_enough_credits" ? "Not enough credits for this export." : "Export failed.", action: { label: "Get credits", href: "/pricing" } });
+        onDone({ kind: "err", text: d.error === "not_enough_credits" ? "Not enough records left for this export." : d.error === "outside_plan_country" ? "The free plan exports leads in your own country." : "Export failed.", action: { label: "See plans", href: "/pricing" } });
         return onClose();
       }
       const blob = await r.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = r.headers.get("content-disposition")?.match(/filename="(.+)"/)?.[1] ?? "leadveed.csv";
+      a.download = r.headers.get("content-disposition")?.match(/filename="(.+)"/)?.[1] ?? `leadveed.${format}`;
       a.click();
       URL.revokeObjectURL(url);
       onDone({ kind: "ok", text: `Downloaded. ${r.headers.get("x-credits-charged") ?? 0} credits used, ${r.headers.get("x-credits-balance") ?? "?"} left.` });
@@ -215,7 +225,7 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="card w-full max-w-md animate-fade-up p-6" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="exp-title">
         <div className="flex items-start justify-between">
-          <h3 id="exp-title" className="text-lg font-bold text-ink-950">Export to CSV</h3>
+          <h3 id="exp-title" className="text-lg font-bold text-ink-950">Export leads</h3>
           <button onClick={onClose} aria-label="Close" className="rounded-lg p-1 text-ink-400 hover:bg-ink-100"><X className="h-4 w-4" /></button>
         </div>
         <div className="mt-5 space-y-3">
@@ -229,12 +239,27 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
             <input type="radio" name="m" checked={mode === "query"} onChange={() => setMode("query")} className="accent-brand-600" />
             <span className="flex flex-1 items-center gap-2 text-sm">
               Top
-              <input type="number" min={1} max={Math.min(found, 15000)} value={limit} disabled={mode !== "query"}
-                onChange={(e) => setLimit(Math.max(1, Math.min(Number(e.target.value) || 1, found, 15000)))}
+              <input type="number" min={1} max={Math.min(found, 50000)} value={limit} disabled={mode !== "query"}
+                onChange={(e) => setLimit(Math.max(1, Math.min(Number(e.target.value) || 1, found, 50000)))}
                 className="input w-24 py-1.5" />
               of {nf.format(found)} results
             </span>
           </label>}
+        </div>
+        <div className="mt-5">
+          <span className="label">Format</span>
+          <div className="grid grid-cols-3 rounded-xl bg-ink-100/70 p-1 text-xs font-semibold">
+            {([["csv", "CSV"], ["xlsx", "Excel"], ["html", "Shareable page"]] as const).map(([v, l]) => (
+              <button key={v} type="button" onClick={() => setFormat(v)} aria-pressed={format === v}
+                className={`rounded-lg px-2 py-1.5 transition ${format === v ? "bg-white text-ink-950 shadow-sm" : "text-ink-500 hover:text-ink-800"}`}>{l}</button>
+            ))}
+          </div>
+          {format === "html" && (
+            <div className="mt-3 space-y-2">
+              <input className="input" placeholder="Page title, e.g. Dentists in Lahore with slow websites" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+              <p className="text-xs leading-5 text-ink-500">One web page with the leads inside it, searchable and printable. Send it to a client or put it on any host; it needs nothing else to work. Paid plans show your agency's name (<Link href="/account#branding" className="font-semibold text-brand-700">set it up</Link>).</p>
+            </div>
+          )}
         </div>
         <div className="mt-5 rounded-xl bg-ink-50 p-4 text-sm">
           {preview ? (
@@ -249,7 +274,7 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
           ) : <div className="flex items-center gap-2 text-ink-500"><Loader2 className="h-4 w-4 animate-spin" /> Working out the cost…</div>}
         </div>
         <button className="btn-primary mt-5 w-full py-3" disabled={!preview || working || (preview.balance === 0 && preview.alreadyUnlocked === 0)} onClick={run}>
-          {working ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download CSV
+          {working ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download {format === "csv" ? "CSV" : format === "xlsx" ? "Excel file" : "shareable page"}
         </button>
       </div>
     </div>

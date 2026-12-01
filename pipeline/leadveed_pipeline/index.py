@@ -39,6 +39,9 @@ def schema(name: str) -> dict:
             {"name": "has_website", "type": "bool", "facet": True},
             {"name": "has_email", "type": "bool", "facet": True},
             {"name": "has_socials", "type": "bool", "facet": True},
+            {"name": "has_domain", "type": "bool", "facet": True},
+            {"name": "audited", "type": "bool", "facet": True},
+            {"name": "confidence", "type": "float", "optional": True},
             {"name": "quality_score", "type": "int32", "facet": True},
             {"name": "pagespeed", "type": "int32", "optional": True, "facet": True},
             {"name": "source_count", "type": "int32"},
@@ -52,14 +55,15 @@ def schema(name: str) -> dict:
 SELECT = """
 SELECT id, name, category, category_label, category_group, categories, brand, city, region, country, lat, lon,
        cardinality(phones) > 0, (domain IS NOT NULL OR cardinality(websites) > 0), cardinality(emails) > 0,
-       cardinality(socials) > 0, quality_score, pagespeed_mobile, source_count, first_seen, street, domain
+       cardinality(socials) > 0, quality_score, pagespeed_mobile, source_count, first_seen, street, domain,
+       pagespeed_checked_at IS NOT NULL, confidence
 FROM places
 """
 
 
 def _doc(r) -> dict:
     (id_, name, category, label, group, cats, brand, city, region, country, lat, lon, has_phone, has_site,
-     has_email, has_socials, quality, speed, sources, first_seen, street, domain) = r
+     has_email, has_socials, quality, speed, sources, first_seen, street, domain, audited, confidence) = r
     d = {
         "id": id_, "name": name, "category": category, "category_label": label, "category_group": group,
         "categories": list(cats or []), "brand": brand, "city": city, "region": region, "country": country or "",
@@ -67,7 +71,8 @@ def _doc(r) -> dict:
         "has_email": bool(has_email), "has_socials": bool(has_socials), "quality_score": int(quality or 0),
         "pagespeed": speed, "source_count": int(sources or 1),
         "first_seen": int(datetime.combine(first_seen, datetime.min.time()).timestamp()) if isinstance(first_seen, date) else 0,
-        "street": street, "domain": domain,
+        "street": street, "domain": domain, "has_domain": domain is not None, "audited": bool(audited),
+        "confidence": float(confidence) if confidence is not None else None,
     }
     return {k: v for k, v in d.items() if v is not None}
 

@@ -7,13 +7,14 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { QualityBadge } from "@/components/LeadBits";
 import { api, getMe, safe } from "@/lib/api";
-import { flag, nf } from "@/lib/format";
+import { countryName, flag, nf } from "@/lib/format";
 import type { Lead } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
 const REASONS: Record<string, string> = {
-  signup: "Welcome credits", unlock: "Unlocked leads", export: "CSV export", plan_refill: "Monthly credits",
+  signup: "Welcome credits", unlock: "Unlocked leads", export: "Export", plan_refill: "Monthly credits",
+  free_refill: "Monthly free credits", country: "Country changed",
   plan_start: "Plan started", plan_upgrade: "Plan upgrade", refund: "Refund", admin: "Adjustment",
 };
 
@@ -48,7 +49,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <div className="flex items-center justify-between text-sm text-ink-500"><span className="flex items-center gap-2"><Coins className="h-4 w-4" /> Credits</span><span className="chip">{me.plan.name} plan</span></div>
             <div className="mt-3 font-display text-5xl font-extrabold text-ink-950">{nf.format(me.user.credits)}</div>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-ink-100"><div className="h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-400" style={{ width: `${pct}%` }} /></div>
-            <p className="mt-2 text-xs text-ink-500">{me.plan.id === "free" ? "One-time welcome credits" : `${nf.format(me.plan.credits)} added each month`}</p>
+            <p className="mt-2 text-xs text-ink-500">{me.plan.id === "free" ? `Back up to ${nf.format(me.plan.credits)} every month${me.user.home_country ? ` · ${countryName(me.user.home_country)} only` : ""}` : `${nf.format(me.plan.credits)} added each month`} · {nf.format(me.usage.auditsLeft)} website audits left</p>
+            <p className="mt-1 text-xs"><Link href="/account" className="font-semibold text-brand-700">Account, branding and API keys</Link></p>
             <div className="mt-5 flex gap-2">
               <Link href="/pricing" className="btn-primary btn-sm">{me.plan.id === "free" ? "Upgrade" : "Change plan"}</Link>
               {me.plan.id !== "free" && process.env.PADDLE_CUSTOMER_PORTAL && <a href={process.env.PADDLE_CUSTOMER_PORTAL} className="btn-outline btn-sm">Billing</a>}
@@ -101,7 +103,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <section className="card p-6">
               <h2 className="font-sans font-bold text-ink-950">Credit history</h2>
               <ul className="mt-4 space-y-2.5 text-sm">
-                {me.ledger.slice(0, 8).map((e, i) => (
+                {me.ledger.filter((e) => e.delta !== 0).slice(0, 8).map((e, i) => (
                   <li key={i} className="flex justify-between"><span className="text-ink-600">{REASONS[e.reason] ?? e.reason} <span className="text-xs text-ink-400">· {new Date(e.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></span>
                     <span className={`font-semibold tabular-nums ${e.delta > 0 ? "text-emerald-600" : "text-ink-700"}`}>{e.delta > 0 ? "+" : ""}{nf.format(e.delta)}</span></li>
                 ))}

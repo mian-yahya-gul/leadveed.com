@@ -8,7 +8,7 @@ import { GROUPS } from "@/lib/groups";
 
 type Tri = "" | "true" | "false";
 
-export function Filters({ countries }: { countries: { country: string; n: number }[] }) {
+export function Filters({ countries, lockedCountry }: { countries: { country: string; n: number }[]; lockedCountry?: string | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
@@ -54,10 +54,17 @@ export function Filters({ countries }: { countries: { country: string; n: number
 
       <div>
         <label className="label" htmlFor="country">Country</label>
-        <select id="country" className="input" value={country} onChange={(e) => set({ country: e.target.value, city: null })}>
-          <option value="">All countries</option>
-          {countries.map((c) => <option key={c.country} value={c.country}>{flag(c.country)} {countryName(c.country)}</option>)}
-        </select>
+        {lockedCountry ? (
+          <div className="rounded-xl border border-ink-200 bg-ink-50 px-3 py-2.5 text-sm">
+            <div className="font-medium text-ink-900">{flag(lockedCountry)} {countryName(lockedCountry)}</div>
+            <p className="mt-1 text-xs text-ink-500">The free plan covers one country. <a href="/account" className="font-semibold text-brand-700">Change it</a> or <a href="/pricing" className="font-semibold text-brand-700">upgrade</a> for every country.</p>
+          </div>
+        ) : (
+          <select id="country" className="input" value={country} onChange={(e) => set({ country: e.target.value, city: null })}>
+            <option value="">All countries</option>
+            {countries.map((c) => <option key={c.country} value={c.country}>{flag(c.country)} {countryName(c.country)}</option>)}
+          </select>
+        )}
       </div>
 
       <div>
@@ -65,9 +72,9 @@ export function Filters({ countries }: { countries: { country: string; n: number
         {city ? (
           <Chip onClear={() => set({ city: null })}><MapPin className="h-3.5 w-3.5" /> {city}</Chip>
         ) : (
-          <Autocomplete field="city" value={cityInput} onChange={setCityInput} country={country || undefined}
+          <Autocomplete field="city" value={cityInput} onChange={setCityInput} country={lockedCountry || country || undefined}
             placeholder="Start typing a city" icon={<MapPin className="h-4 w-4" />}
-            onPick={(s) => { setCityInput(""); set({ city: s.value, country: s.country ?? country }); }} />
+            onPick={(s) => { setCityInput(""); set({ city: s.value, country: lockedCountry ? null : s.country ?? country }); }} />
         )}
       </div>
 
@@ -84,15 +91,20 @@ export function Filters({ countries }: { countries: { country: string; n: number
         {category ? (
           <Chip onClear={() => set({ category: null })}><Briefcase className="h-3.5 w-3.5" /> {humanize(category)}</Chip>
         ) : (
-          <Autocomplete field="category" value={catInput} onChange={setCatInput} country={country || undefined}
+          <Autocomplete field="category" value={catInput} onChange={setCatInput} country={lockedCountry || country || undefined}
             placeholder="e.g. dental clinic, gym" icon={<Briefcase className="h-4 w-4" />}
             onPick={(s) => { setCatInput(""); set({ category: s.value }); }} />
         )}
       </div>
 
       <div className="space-y-4 border-t border-ink-100 pt-6">
-        <Segment label="Website" value={(sp.get("has_website") ?? "") as Tri} onChange={(v) => set({ has_website: v })}
+        <Segment label="Website" value={(sp.get("has_website") ?? "") as Tri} onChange={(v) => set({ has_website: v, real_website: v === "false" ? null : sp.get("real_website") })}
           options={[["", "Any"], ["true", "Has website"], ["false", "No website"]]} />
+        <div>
+          <Toggle label="Own website only (skip Facebook or Instagram-only pages)" checked={sp.get("real_website") === "true"}
+            onChange={(on) => set({ real_website: on ? "true" : null, has_website: on && sp.get("has_website") === "false" ? null : sp.get("has_website") })} />
+          <p className="mt-1 text-xs leading-5 text-ink-400">A social page counts as a “website” in the raw data. This keeps businesses with a real site, which is usually who you want for web and SEO work.</p>
+        </div>
         <Segment label="Phone" value={(sp.get("has_phone") ?? "") as Tri} onChange={(v) => set({ has_phone: v })}
           options={[["", "Any"], ["true", "Has phone"]]} />
         <Segment label="Email" value={(sp.get("has_email") ?? "") as Tri} onChange={(v) => set({ has_email: v })}
@@ -114,13 +126,41 @@ export function Filters({ countries }: { countries: { country: string; n: number
             onKeyUp={() => set({ min_quality: quality ? String(quality) : null })}
             className="mt-3 w-full accent-brand-600" />
         </div>
-        <Toggle label="Slow website (PageSpeed under 50)" checked={sp.get("pagespeed_max") === "49"}
-          onChange={(on) => set({ pagespeed_max: on ? "49" : null, has_website: on ? "true" : sp.get("has_website") })} />
+        <div>
+          <label className="label" htmlFor="audit">Website score (PageSpeed, mobile)</label>
+          <select id="audit" className="input" value={auditValue(sp)} onChange={(e) => set(AUDIT_OPTIONS[e.target.value]?.patch ?? {})}>
+            {Object.entries(AUDIT_OPTIONS).map(([k, o]) => <option key={k} value={k}>{o.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="conf">Minimum confidence</label>
+          <select id="conf" className="input" value={sp.get("min_confidence") ?? ""} onChange={(e) => set({ min_confidence: e.target.value || null })}>
+            <option value="">Any</option>
+            {["0.5", "0.6", "0.7", "0.8", "0.9"].map((v) => <option key={v} value={v}>{v}+ {v === "0.8" ? "(very likely still open)" : ""}</option>)}
+          </select>
+        </div>
         <Toggle label="New in the last 45 days" checked={!!sp.get("new_days")}
           onChange={(on) => set({ new_days: on ? "45" : null })} />
       </div>
     </aside>
   );
+}
+
+const AUDIT_OPTIONS: Record<string, { label: string; patch: Record<string, string | null> }> = {
+  any: { label: "Any", patch: { audited: null, pagespeed_max: null } },
+  audited: { label: "Audited only", patch: { audited: "true", pagespeed_max: null } },
+  "49": { label: "Scoring 49 or less (slow)", patch: { audited: null, pagespeed_max: "49" } },
+  "39": { label: "Scoring 39 or less", patch: { audited: null, pagespeed_max: "39" } },
+  "29": { label: "Scoring 29 or less", patch: { audited: null, pagespeed_max: "29" } },
+  not: { label: "Not audited yet", patch: { audited: "false", pagespeed_max: null } },
+};
+
+function auditValue(sp: { get(k: string): string | null }): string {
+  const max = sp.get("pagespeed_max");
+  if (max && AUDIT_OPTIONS[max]) return max;
+  if (sp.get("audited") === "true") return "audited";
+  if (sp.get("audited") === "false") return "not";
+  return "any";
 }
 
 function Chip({ children, onClear }: { children: React.ReactNode; onClear: () => void }) {

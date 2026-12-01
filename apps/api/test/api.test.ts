@@ -13,7 +13,7 @@ d("api", async () => {
   process.env.DATABASE_URL = DB;
   process.env.INTERNAL_API_KEY = "test-key";
   process.env.PADDLE_WEBHOOK_SECRET = "whsec";
-  process.env.PADDLE_PRICE_STARTER = "pri_test_starter";
+  process.env.PADDLE_PRICE_PRO = "pri_test_pro";
   const { buildApp } = await import("../src/app.js");
   const { pool } = await import("../src/lib/db.js");
   const app = await buildApp({ logger: false });
@@ -25,7 +25,7 @@ d("api", async () => {
     const email = `test+${Date.now()}@example.com`;
     const r = await app.inject({ method: "POST", url: "/internal/auth/createUser", headers: H, payload: { email } });
     user = r.json();
-    const { rows } = await pool.query("SELECT id FROM places WHERE cardinality(phones) > 0 ORDER BY quality_score DESC LIMIT 1");
+    const { rows } = await pool.query("SELECT id FROM places WHERE cardinality(phones) > 0 AND country = 'PK' ORDER BY quality_score DESC LIMIT 1");
     someId = rows[0].id;
   });
   afterAll(async () => {
@@ -39,9 +39,35 @@ d("api", async () => {
     expect(r.statusCode).toBe(401);
   });
 
-  it("new users get 25 free credits", async () => {
-    const r = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
-    expect(r.json().user.credits).toBe(25);
+  it("new users get 100 free records and must pick one country", async () => {
+    const U = { ...H, "x-leadveed-user": user.id };
+    const r = await app.inject({ url: "/v1/me", headers: U });
+    expect(r.json().user.credits).toBe(100);
+    expect(r.json().plan.oneCountry).toBe(true);
+    const s = await app.inject({ url: "/v1/search?country=AE", headers: U });
+    expect(s.statusCode).toBe(409);
+    expect(s.json().error).toBe("choose_country");
+    const c = await app.inject({ method: "PUT", url: "/v1/me/country", headers: U, payload: { country: "pk" } });
+    expect(c.json().country).toBe("PK");
+    // the free plan stays in its country whatever the query asks for
+    const s2 = await app.inject({ url: "/v1/search?country=AE&per_page=5", headers: U });
+    expect(s2.statusCode).toBe(200);
+    for (const h of s2.json().hits) expect(h.address.country).toBe("PK");
+    const ae = (await pool.query("SELECT id FROM places WHERE country = 'AE' LIMIT 1")).rows[0].id;
+    const u = await app.inject({ method: "POST", url: "/v1/leads/unlock", headers: U, payload: { ids: [ae] } });
+    expect(u.statusCode).toBe(403);
+    // changing country again straight away is refused
+    const again = await app.inject({ method: "PUT", url: "/v1/me/country", headers: U, payload: { country: "AE" } });
+    expect(again.statusCode).toBe(429);
+  });
+
+  it("tops free accounts back up once a month", async () => {
+    const U = { ...H, "x-leadveed-user": user.id };
+    await pool.query("UPDATE users SET credits = 3, credits_reset_at = now() - interval '40 days' WHERE id = $1", [user.id]);
+    const r = await app.inject({ url: "/v1/me", headers: U });
+    expect(r.json().user.credits).toBe(100);
+    const r2 = await app.inject({ url: "/v1/me", headers: U });
+    expect(r2.json().user.credits).toBe(100);
   });
 
   it("searches with filters and masks contact details for anonymous visitors", async () => {
@@ -80,14 +106,15 @@ d("api", async () => {
 
   it("refuses an export larger than the balance, and allows a partial one", async () => {
     const U = { ...H, "x-leadveed-user": user.id };
-    const ids = (await pool.query("SELECT id FROM places WHERE id <> $1 LIMIT 40", [someId])).rows.map((r) => r.id);
+    await pool.query("UPDATE users SET credits = 24, credits_reset_at = now() WHERE id = $1", [user.id]);
+    const ids = (await pool.query("SELECT id FROM places WHERE id <> $1 AND country = 'PK' LIMIT 40", [someId])).rows.map((r) => r.id);
     const full = await app.inject({ method: "POST", url: "/v1/export", headers: U, payload: { ids } });
     expect(full.statusCode).toBe(402);
     const part = await app.inject({ method: "POST", url: "/v1/export", headers: U, payload: { ids, partial: true } });
     expect(part.statusCode).toBe(200);
     const lines = part.body.trim().split("\r\n");
     expect(lines[0]).toContain("leadveed_id,name");
-    expect(lines.length - 1).toBe(24); // 25 free credits minus the one unlock above
+    expect(lines.length - 1).toBe(24);
     expect(part.headers["x-credits-balance"]).toBe("0");
   });
 
@@ -104,32 +131,108 @@ d("api", async () => {
     const start: number = me0.json().user.credits;
     const r = await send({ event_id: `evt_${sub}_1`, event_type: "subscription.created",
       data: { id: sub, status: "active", customer_id: "ctm_1", custom_data: { user_id: user.id },
-        items: [{ price: { id: "pri_test_starter" } }] } });
+        items: [{ price: { id: "pri_test_pro" } }] } });
     expect(r.statusCode).toBe(200);
     const me = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
-    expect(me.json().user.plan).toBe("starter");
-    expect(me.json().user.credits).toBe(start + 1000);
+    expect(me.json().user.plan).toBe("pro");
+    expect(me.json().user.credits).toBe(start + 5000);
 
     // the same event again is ignored
     expect((await send({ event_id: `evt_${sub}_1`, event_type: "subscription.created",
-      data: { id: sub, status: "active", custom_data: { user_id: user.id }, items: [{ price: { id: "pri_test_starter" } }] } })).json().duplicate).toBe(true);
+      data: { id: sub, status: "active", custom_data: { user_id: user.id }, items: [{ price: { id: "pri_test_pro" } }] } })).json().duplicate).toBe(true);
 
     // renewal: unused credits roll over, capped at 2x the allowance
-    await pool.query("UPDATE users SET credits = 1000 WHERE id = $1", [user.id]);
+    await pool.query("UPDATE users SET credits = 5000 WHERE id = $1", [user.id]);
     await send({ event_id: `evt_${sub}_2`, event_type: "transaction.completed",
       data: { id: "txn_1", origin: "subscription_recurring", subscription_id: sub } });
     const me2 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
-    expect(me2.json().user.credits).toBe(2000);
+    expect(me2.json().user.credits).toBe(10000);
 
     // cancellation at period end drops to free
     await send({ event_id: `evt_${sub}_3`, event_type: "subscription.canceled",
-      data: { id: sub, status: "canceled", items: [{ price: { id: "pri_test_starter" } }] } });
+      data: { id: sub, status: "canceled", items: [{ price: { id: "pri_test_pro" } }] } });
     const me3 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
     expect(me3.json().user.plan).toBe("free");
 
     const bad = await app.inject({ method: "POST", url: "/webhooks/paddle", payload: "{}",
       headers: { "content-type": "application/json", "paddle-signature": "ts=1;h1=nope" } });
     expect(bad.statusCode).toBe(401);
+  });
+
+  it("filters on own website, confidence and audit state, and summarises the results", async () => {
+    const r = await app.inject({ url: "/v1/search?country=PK&real_website=true&min_confidence=0.8&audited=false&per_page=20", headers: H });
+    const b = r.json();
+    expect(r.statusCode).toBe(200);
+    expect(b.summary.matching).toBe(b.found);
+    expect(b.summary.realWebsite).toBe(b.found);
+    expect(b.summary.cities).toBeGreaterThan(0);
+    for (const h of b.hits) {
+      expect(h.signals.hasRealWebsite).toBe(true);
+      expect(h.confidence).toBeGreaterThanOrEqual(0.8);
+    }
+    const social = await app.inject({ url: "/v1/search?country=PK&has_website=true&real_website=false&per_page=10", headers: H });
+    for (const h of social.json().hits) { expect(h.signals.hasWebsite).toBe(true); expect(h.signals.hasRealWebsite).toBe(false); }
+  });
+
+  it("exports Excel files and shareable pages, white-labelled on paid plans", async () => {
+    const U = { ...H, "x-leadveed-user": user.id };
+    await pool.query("UPDATE users SET credits = 50, plan = 'free', credits_reset_at = now() WHERE id = $1", [user.id]);
+    const ids = (await pool.query("SELECT id FROM places WHERE country = 'PK' AND cardinality(phones) > 0 LIMIT 3")).rows.map((r) => r.id);
+    const x = await app.inject({ method: "POST", url: "/v1/export", headers: U, payload: { ids, format: "xlsx" } });
+    expect(x.statusCode).toBe(200);
+    expect(x.headers["content-type"]).toContain("spreadsheetml");
+    expect(x.rawPayload.subarray(0, 4).toString("binary")).toBe("PK\x03\x04");
+
+    const b = await app.inject({ method: "PUT", url: "/v1/me/brand", headers: U, payload: { name: "Acme Growth <Agency>", website: "acme.example", color: "#112233" } });
+    expect(b.json().brand.name).toBe("Acme Growth <Agency>");
+    const free = await app.inject({ method: "POST", url: "/v1/export", headers: U, payload: { ids, format: "html", title: "Dentists in Lahore" } });
+    expect(free.headers["content-type"]).toContain("text/html");
+    expect(free.body).toContain("Dentists in Lahore");
+    expect(free.body).not.toContain("Prepared by");
+    await pool.query("UPDATE users SET plan = 'pro' WHERE id = $1", [user.id]);
+    const pro = await app.inject({ method: "POST", url: "/v1/export", headers: U, payload: { ids, format: "html" } });
+    expect(pro.body).toContain("Prepared by");
+    expect(pro.body).toContain("Acme Growth &lt;Agency&gt;");
+    expect(pro.body).not.toContain("<Agency>");
+    expect(Number(pro.headers["x-credits-charged"])).toBe(0);   // already unlocked by the Excel export
+    await pool.query("UPDATE users SET plan = 'free' WHERE id = $1", [user.id]);
+  });
+
+  it("previews website audits within the monthly allowance", async () => {
+    const U = { ...H, "x-leadveed-user": user.id };
+    const r = await app.inject({ method: "POST", url: "/v1/audits", headers: U, payload: { query: { country: "AE" }, limit: 50, preview: true } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().allowance).toBe(100);
+    expect(r.json().toAudit).toBeLessThanOrEqual(50);
+  });
+
+  it("serves the API and MCP with a personal key, and nothing else", async () => {
+    const U = { ...H, "x-leadveed-user": user.id };
+    const k = await app.inject({ method: "POST", url: "/v1/me/keys", headers: U, payload: { name: "Claude" } });
+    const key: string = k.json().key;
+    expect(key.startsWith("lvk_")).toBe(true);
+    const K = { authorization: `Bearer ${key}`, "x-leadveed-user": "usr_someoneelse123" };
+
+    const me = await app.inject({ url: "/v1/me", headers: K });
+    expect(me.json().user.id).toBe(user.id);      // the key decides who you are, not the header
+    expect((await app.inject({ url: "/v1/me/keys", headers: K })).statusCode).toBe(403);
+    expect((await app.inject({ url: "/v1/me", headers: { authorization: "Bearer lvk_nope" } })).statusCode).toBe(401);
+
+    const rpc = (body: object) => app.inject({ method: "POST", url: "/mcp", headers: { ...K, "content-type": "application/json" }, payload: body });
+    const init = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+    expect(init.json().result.serverInfo.name).toBe("leadveed");
+    expect((await rpc({ jsonrpc: "2.0", method: "notifications/initialized" })).statusCode).toBe(202);
+    const tools = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    expect(tools.json().result.tools.map((t: { name: string }) => t.name)).toContain("search_leads");
+    const call = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "search_leads", arguments: { per_page: 3 } } });
+    const out = JSON.parse(call.json().result.content[0].text);
+    expect(out.leads.length).toBeGreaterThan(0);
+    for (const l of out.leads) expect(l.country).toBe("PK");     // free plan: their one country
+    const acct = await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "account", arguments: {} } });
+    expect(JSON.parse(acct.json().result.content[0].text).country).toBe("PK");
+
+    await app.inject({ method: "DELETE", url: `/v1/me/keys/${k.json().id}`, headers: U });
+    expect((await app.inject({ url: "/v1/me", headers: K })).statusCode).toBe(401);
   });
 
   it("removes a listing after the email link is confirmed and suppresses it", async () => {

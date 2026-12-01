@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { PoolClient } from "pg";
 import { config } from "../config.js";
 import { pool, tx } from "../lib/db.js";
-import { PLANS, planForPrice, type PlanId } from "../plans.js";
+import { planForPrice, planOf, type PlanId } from "../plans.js";
 
 async function grantIn(c: PoolClient, userId: string, delta: number, reason: string, ref: string) {
   await c.query("UPDATE users SET credits = credits + $2, credits_reset_at = now() WHERE id = $1", [userId, delta]);
@@ -79,8 +79,8 @@ export async function billingRoutes(app: FastifyInstance) {
           [userId, plan, data.customer_id ?? null, String(data.id), shownStatus || null]);
         // First subscription grants the month's credits; an upgrade grants the difference right away.
         if (plan && plan !== "free" && plan !== u.plan) {
-          const before = type === "subscription.created" ? 0 : (PLANS[u.plan]?.credits ?? 0);
-          const after = PLANS[plan].credits;
+          const before = type === "subscription.created" ? 0 : planOf(u.plan).credits;
+          const after = planOf(plan).credits;
           if (after > before) {
             await grantIn(c, userId, after - before, type === "subscription.created" ? "plan_start" : "plan_upgrade", String(data.id));
           }
@@ -93,7 +93,7 @@ export async function billingRoutes(app: FastifyInstance) {
         const { rows: [u] } = await c.query<{ id: string; plan: PlanId; credits: number }>(
           "SELECT id, plan, credits FROM users WHERE billing_subscription_id = $1 FOR UPDATE", [String(data.subscription_id)]);
         if (!u) return;
-        const allowance = PLANS[u.plan]?.credits ?? 0;
+        const allowance = u.plan === "free" ? 0 : planOf(u.plan).credits;
         const target = Math.min(u.credits + allowance, allowance * 2);
         const delta = target - u.credits;
         if (delta > 0) await grantIn(c, u.id, delta, "plan_refill", String(data.id));

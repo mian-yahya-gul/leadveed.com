@@ -31,7 +31,7 @@ export default async function Login({ searchParams }: { searchParams: SP }) {
             </div>
           ) : (
             <>
-              <h1 className="text-3xl font-extrabold text-ink-950">{signup ? "Get 25 free leads" : "Welcome back"}</h1>
+              <h1 className="text-3xl font-extrabold text-ink-950">{signup ? "Get 100 free leads a month" : "Welcome back"}</h1>
               <p className="mt-2 text-ink-500">{signup ? "Create your account in seconds. No card, no password." : "Sign in to search, unlock and export leads."}</p>
               {sp.error && <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">That didn't work. Please try again.</p>}
               <div className="mt-8 space-y-3">
@@ -74,7 +74,7 @@ export default async function Login({ searchParams }: { searchParams: SP }) {
         <div className="relative max-w-md">
           <h2 className="text-3xl font-extrabold leading-tight">Every business in your city, scored and ready to call.</h2>
           <ul className="mt-8 space-y-4 text-ink-200">
-            {["25 free lead unlocks when you sign up", "Filter for businesses with no website or a slow one", "Quality score on every record before you pay", "Unlocked leads are yours to re-export forever"].map((t) => (
+            {["100 free records every month, no card", "Filter for businesses with no website or a slow one", "Quality score on every record before you pay", "Unlocked leads are yours to re-export forever"].map((t) => (
               <li key={t} className="flex gap-3"><CheckCircle2 className="h-5 w-5 shrink-0 text-signal-400" />{t}</li>
             ))}
           </ul>

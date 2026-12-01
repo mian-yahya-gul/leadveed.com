@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS users (
   email           citext UNIQUE,
   "emailVerified" timestamptz,
   image           text,
-  plan            text NOT NULL DEFAULT 'free',     -- free | starter | pro | agency
+  plan            text NOT NULL DEFAULT 'free',     -- free | pro | agency
   credits         integer NOT NULL DEFAULT 25,
   credits_reset_at timestamptz,
   billing_customer_id text,
@@ -207,3 +207,43 @@ CREATE TABLE IF NOT EXISTS webhook_events (
   payload    jsonb NOT NULL,
   received_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- ---------------------------------------------------------------------------
+-- v2: plans, filters and tools added on 2026-12-01
+-- ---------------------------------------------------------------------------
+-- Source confidence, 0..1: Overture's own score, or 0.8 for first-party All The Places records.
+ALTER TABLE places ADD COLUMN IF NOT EXISTS confidence real GENERATED ALWAYS AS (coalesce(
+  (jsonb_path_query_first(sources, '$[*] ? (@.dataset == "overture").confidence') #>> '{}')::real,
+  CASE WHEN jsonb_path_exists(sources, '$[*] ? (@.dataset == "alltheplaces")') THEN 0.8 END)) STORED;
+
+-- Free accounts get 100 records a month in one country they choose.
+ALTER TABLE users ALTER COLUMN credits SET DEFAULT 100;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS home_country char(2);
+-- White-label details shown on shareable pages ("Prepared by ...").
+ALTER TABLE users ADD COLUMN IF NOT EXISTS brand jsonb NOT NULL DEFAULT '{}';
+
+-- Personal API keys, for the REST API and the MCP endpoint. Only a hash is stored.
+CREATE TABLE IF NOT EXISTS api_keys (
+  id           bigserial PRIMARY KEY,
+  user_id      text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name         text NOT NULL,
+  prefix       text NOT NULL,                -- first characters, so people can tell keys apart
+  hash         text NOT NULL UNIQUE,         -- sha256 of the whole key
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz,
+  revoked_at   timestamptz
+);
+CREATE INDEX IF NOT EXISTS api_keys_user ON api_keys (user_id);
+
+-- Website audits people asked for. Counted against the plan's monthly audit allowance.
+CREATE TABLE IF NOT EXISTS audit_requests (
+  id         bigserial PRIMARY KEY,
+  user_id    text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  batch      text NOT NULL,
+  place_id   text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  done_at    timestamptz
+);
+CREATE INDEX IF NOT EXISTS audit_requests_user ON audit_requests (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS audit_requests_batch ON audit_requests (batch);
+CREATE INDEX IF NOT EXISTS audit_requests_pending ON audit_requests (created_at) WHERE done_at IS NULL;

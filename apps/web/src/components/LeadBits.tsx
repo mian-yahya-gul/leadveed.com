@@ -14,15 +14,15 @@ export function QualityBadge({ score, grade, size = "sm" }: { score: number; gra
 export function Signals({ lead }: { lead: Lead }) {
   const items = [
     { on: lead.signals.hasPhone, icon: Phone, label: "Phone" },
-    { on: lead.signals.hasWebsite, icon: Globe, label: "Website" },
+    { on: lead.signals.hasWebsite, icon: Globe, label: lead.signals.hasWebsite && !lead.signals.hasRealWebsite ? "Social page only, no own website" : "Website", half: lead.signals.hasWebsite && !lead.signals.hasRealWebsite },
     { on: lead.signals.hasEmail, icon: Mail, label: "Email" },
     { on: lead.signals.hasSocials, icon: Share2, label: "Social profiles" },
   ];
   return (
     <div className="flex items-center gap-1">
-      {items.map(({ on, icon: Icon, label }) => (
+      {items.map(({ on, icon: Icon, label, ...rest }) => (
         <span key={label} title={`${label}${on ? "" : " not found"}`}
-          className={`grid h-6 w-6 place-items-center rounded-md ${on ? "bg-brand-50 text-brand-700" : "bg-ink-50 text-ink-300"}`}>
+          className={`grid h-6 w-6 place-items-center rounded-md ${"half" in rest && rest.half ? "bg-amber-50 text-amber-600" : on ? "bg-brand-50 text-brand-700" : "bg-ink-50 text-ink-300"}`}>
           <Icon className="h-3.5 w-3.5" />
         </span>
       ))}

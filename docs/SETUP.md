@@ -128,8 +128,10 @@ While you're in that project: **APIs & Services → Library → PageSpeed Insigh
 Paddle is the merchant of record: it sells to the customer, handles tax worldwide, accepts sellers based in
 Pakistan, and pays out by bank transfer or Payoneer. (Lemon Squeezy closed to new sellers in November 2026.)
 
-1. The three subscription products already exist in the live catalog: Starter $19/mo, Pro $49/mo, Agency $99/mo.
-   Their price ids are built into `apps/api/src/plans.ts` and `apps/web/src/lib/plans.ts`.
+1. Plans are Free (100 records a month, one country), **Pro $12/mo** and **Agency $49/mo**. In **Catalog → Products**,
+   make a monthly price of $12 for Pro and $49 for Agency (the first catalog's $19/$49/$99 prices are no longer used;
+   archive them). Put the two price ids in both `/etc/leadveed/leadveed.env` and `/etc/leadveed/web.env` as
+   `PADDLE_PRICE_PRO` and `PADDLE_PRICE_AGENCY`.
 2. **Checkout → Checkout settings**: set the default payment link to `https://leadveed.com/checkout`, and request
    approval for the `leadveed.com` domain (Paddle reviews the live site: pricing, terms, refund and privacy pages).
    Copy the customer portal link into `/etc/leadveed/web.env` as `PADDLE_CUSTOMER_PORTAL`.
