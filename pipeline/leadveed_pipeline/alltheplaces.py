@@ -68,6 +68,15 @@ def _split(value) -> list[str]:
     return [p.strip() for p in str(value).split(";") if p.strip()]
 
 
+def _s(v) -> str | None:
+    """Text field: spiders sometimes give numbers (postcodes, refs) or lists where text is expected."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, list):
+        v = ";".join(str(x) for x in v if x is not None)
+    return str(v).strip() or None
+
+
 def _street(p: dict) -> str | None:
     if p.get("addr:street_address"):
         return p["addr:street_address"]
@@ -95,19 +104,19 @@ def feature_to_row(feat: dict, spider_hint: str | None = None) -> dict | None:
         if p.get(k) and p.get(k) != "yes":
             category, category_key = str(p[k]).split(";")[0].strip(), k
             break
-    country = (p.get("addr:country") or "").strip().upper()[:2] or None
+    country = str(p.get("addr:country") or "").strip().upper()[:2] or None
     return {
         "ref": str(p.get("ref") or feat.get("id") or ""),
-        "spider": p.get("@spider") or spider_hint,
+        "spider": _s(p.get("@spider")) or spider_hint,
         "name": str(name).strip(),
-        "brand": p.get("brand"),
-        "brand_wikidata": p.get("brand:wikidata"),
+        "brand": _s(p.get("brand")),
+        "brand_wikidata": _s(p.get("brand:wikidata")),
         "category": category,
         "category_key": category_key,
-        "street": _street(p),
-        "city": p.get("addr:city"),
-        "region": p.get("addr:state") or p.get("addr:province"),
-        "postcode": p.get("addr:postcode"),
+        "street": _s(_street(p)),
+        "city": _s(p.get("addr:city")),
+        "region": _s(p.get("addr:state") or p.get("addr:province")),
+        "postcode": _s(p.get("addr:postcode")),
         "country": country,
         "lat": lat,
         "lon": lon,
@@ -115,7 +124,7 @@ def feature_to_row(feat: dict, spider_hint: str | None = None) -> dict | None:
         "websites": _split(p.get("website")) + _split(p.get("contact:website")),
         "emails": _split(p.get("email")) + _split(p.get("contact:email")),
         "socials": [s for k in SOCIAL_KEYS for s in _split(p.get(k))],
-        "opening_hours": p.get("opening_hours"),
+        "opening_hours": _s(p.get("opening_hours")),
     }
 
 
