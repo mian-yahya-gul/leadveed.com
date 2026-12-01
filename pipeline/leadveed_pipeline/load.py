@@ -81,6 +81,24 @@ ON CONFLICT (id) DO UPDATE SET
 """
 
 
+def _big_load(rows_new: int, rows_existing: int) -> bool:
+    """Rebuilding indexes pays off when many rows are new compared with what is there."""
+    return rows_new >= 500_000 and rows_new >= rows_existing // 4
+
+
+def _drop_indexes(cur) -> list[tuple[str, str]]:
+    """Drop the secondary indexes of `places` (not the primary key); return (name, CREATE statement)."""
+    cur.execute("""
+      SELECT i.indexname, i.indexdef FROM pg_indexes i
+      JOIN pg_class c ON c.relname = i.indexname
+      JOIN pg_index x ON x.indexrelid = c.oid
+      WHERE i.schemaname = current_schema() AND i.tablename = 'places' AND NOT x.indisprimary""")
+    indexes = cur.fetchall()
+    for name, _ in indexes:
+        cur.execute(f'DROP INDEX "{name}"')
+    return indexes
+
+
 def load_csv(dsn: str, csv_path: Path, release: str, countries: list[str] | None = None) -> dict:
     scope, scope_args = _scope(countries)
     with psycopg.connect(dsn, autocommit=False) as conn:
@@ -106,6 +124,11 @@ def load_csv(dsn: str, csv_path: Path, release: str, countries: list[str] | None
         suppressed = cur.rowcount
         cur.execute("SELECT count(*) FROM places_staging s WHERE NOT EXISTS (SELECT 1 FROM places p WHERE p.id = s.id)")
         rows_new = cur.fetchone()[0]
+        # Maintaining a dozen indexes row by row made a 27M-row first load take hours. For a big
+        # load, drop the secondary indexes and rebuild each one in a single pass afterwards.
+        cur.execute("SELECT count(*) FROM places")
+        rebuild = _big_load(rows_new, cur.fetchone()[0])
+        indexes = _drop_indexes(cur) if rebuild else []
         cur.execute(UPSERT)
         upserted = cur.rowcount
         # Leads absent from two imports in a row have closed or been withdrawn from the sources.
@@ -123,6 +146,11 @@ def load_csv(dsn: str, csv_path: Path, release: str, countries: list[str] | None
                 cp.write(f.read())
             cur.execute("DELETE FROM places p USING dup_ids d WHERE p.id = d.id AND NOT EXISTS (SELECT 1 FROM places_staging s WHERE s.id = d.id)")
             pruned += cur.rowcount
+        if indexes:
+            cur.execute("SET LOCAL maintenance_work_mem = '1GB'")
+            for name, ddl in indexes:
+                log.info("load: rebuilding index %s", name)
+                cur.execute(ddl)
         cur.execute("TRUNCATE places_staging")
         cur.execute("""UPDATE imports SET finished_at = now(), status = 'done', rows_in = %s, rows_new = %s,
                        rows_updated = %s, notes = %s WHERE id = %s""",
