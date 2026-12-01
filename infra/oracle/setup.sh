@@ -123,7 +123,8 @@ sudo -u leadveed psql "$DATABASE_URL" -q -f $APP/app/db/schema.sql
 
 log "API build"
 cd $APP/app
-sudo -u leadveed npm ci --workspace apps/api --include-workspace-root
+# One install for both apps: npm ci empties node_modules first, so two separate runs would drop the API's packages.
+sudo -u leadveed npm ci --workspace apps/api --workspace apps/web --include-workspace-root
 sudo -u leadveed npm run build -w apps/api
 
 log "Web app settings"
@@ -136,7 +137,6 @@ if [[ ! -f $WEB_ENV ]]; then
 fi
 
 log "Web build"
-sudo -u leadveed npm ci --workspace apps/web --include-workspace-root
 sudo -u leadveed bash -c "set -a; source $WEB_ENV; set +a; npm run build -w apps/web"
 
 log "Pipeline (Python)"
