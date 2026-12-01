@@ -81,9 +81,12 @@ ON CONFLICT (id) DO UPDATE SET
 """
 
 
-def _big_load(rows_new: int, rows_existing: int) -> bool:
-    """Rebuilding indexes pays off when many rows are new compared with what is there."""
-    return rows_new >= 500_000 and rows_new >= rows_existing // 4
+def _big_load(rows_in: int, rows_existing: int) -> bool:
+    """Rebuilding indexes pays off when the import writes many rows compared with what is there.
+
+    New and updated rows both count: an update rewrites the row and every index entry for it.
+    """
+    return rows_in >= 500_000 and rows_in >= rows_existing // 4
 
 
 def _drop_indexes(cur) -> list[tuple[str, str]]:
@@ -127,17 +130,22 @@ def load_csv(dsn: str, csv_path: Path, release: str, countries: list[str] | None
         # Maintaining a dozen indexes row by row made a 27M-row first load take hours. For a big
         # load, drop the secondary indexes and rebuild each one in a single pass afterwards.
         cur.execute("SELECT count(*) FROM places")
-        rebuild = _big_load(rows_new, cur.fetchone()[0])
+        rows_existing = cur.fetchone()[0]
+        rebuild = _big_load(rows_in - suppressed, rows_existing)
+        # the anti-joins below compare two tables of millions of ids; the default work_mem spills to disk
+        cur.execute("SET LOCAL work_mem = '512MB'")
         indexes = _drop_indexes(cur) if rebuild else []
         cur.execute(UPSERT)
         upserted = cur.rowcount
         # Leads absent from two imports in a row have closed or been withdrawn from the sources.
         # Only this import's countries count: other countries' rows are copies of rest-of-world
         # leads that people opened, and they are refreshed from the world files instead.
-        cur.execute(f"""UPDATE places p SET missed_releases = missed_releases + 1
-                        WHERE NOT EXISTS (SELECT 1 FROM places_staging s WHERE s.id = p.id) AND {scope}""", scope_args)
-        cur.execute("DELETE FROM places WHERE missed_releases >= 2")
-        pruned = cur.rowcount
+        pruned = 0
+        if rows_existing:  # on a first load every row is in this import
+            cur.execute(f"""UPDATE places p SET missed_releases = missed_releases + 1
+                            WHERE NOT EXISTS (SELECT 1 FROM places_staging s WHERE s.id = p.id) AND {scope}""", scope_args)
+            cur.execute("DELETE FROM places WHERE missed_releases >= 2")
+            pruned = cur.rowcount
         # Duplicates folded into another lead go straight away.
         dups = csv_path.with_name(csv_path.stem + "-duplicates.csv")
         if dups.exists():
