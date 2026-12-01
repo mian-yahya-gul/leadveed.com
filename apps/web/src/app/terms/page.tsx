@@ -13,7 +13,7 @@ export default function Terms() {
       <h2>2. Credits and plans</h2>
       <ul>
         <li>One credit unlocks one business for your account. Leads you have unlocked can be viewed and exported again at no cost.</li>
-        <li>Free accounts receive 25 credits once. Paid plans add credits each billing month; unused paid credits roll over one month, up to twice the monthly allowance.</li>
+        <li>Free accounts receive 100 credits a month (topped back up to 100 once a month) and work in one country they choose. Paid plans add credits each billing month; unused paid credits roll over one month, up to twice the monthly allowance. Website audits have their own monthly allowance, which does not roll over.</li>
         <li>Subscriptions renew automatically until cancelled. You can cancel any time and keep your plan until the end of the paid period.</li>
         <li>Credits have no cash value and can&apos;t be transferred.</li>
         <li>Our order process is conducted by our online reseller Paddle.com, which is the merchant of record for all our orders and handles payments, tax, invoices and payment-related customer service.</li>

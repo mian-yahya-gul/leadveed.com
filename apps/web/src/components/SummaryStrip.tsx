@@ -1,0 +1,28 @@
+import { nf } from "@/lib/format";
+import type { Summary } from "@/lib/types";
+
+/** Headline counts for the whole result set, not just this page. */
+export function SummaryStrip({ s, capped }: { s: Summary; capped: boolean }) {
+  const items: [string, number, string?][] = [
+    ["Matching", s.matching],
+    ["With phone", s.withPhone],
+    ["With website", s.withWebsite],
+    ["Own website", s.realWebsite, "Not just a Facebook or Instagram page"],
+    ["With email", s.withEmail],
+    ["Cities", s.cities],
+    ["Categories", s.categories],
+  ];
+  return (
+    <div className="mb-5">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+        {items.map(([k, v, hint]) => (
+          <div key={k} className="rounded-xl border border-ink-100 bg-white px-3 py-2.5" title={hint}>
+            <dd className="font-display text-lg font-extrabold tabular-nums text-ink-950">{nf.format(v)}{capped && k === "Matching" ? "+" : ""}</dd>
+            <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">{k}</dt>
+          </div>
+        ))}
+      </dl>
+      {capped && <p className="mt-1.5 text-xs text-ink-400">Counts cover the first 100,000 matches. Narrow the filters for exact numbers.</p>}
+    </div>
+  );
+}

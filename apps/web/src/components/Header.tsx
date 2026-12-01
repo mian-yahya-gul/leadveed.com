@@ -34,7 +34,7 @@ export async function Header({ dark = false }: { dark?: boolean }) {
           ) : (
             <>
               <Link href="/login" className={`btn-ghost ${dark ? "text-ink-100 hover:bg-white/10" : ""}`}>Sign in</Link>
-              <Link href="/login?signup=1" className="btn-primary">Get 25 free leads</Link>
+              <Link href="/login?signup=1" className="btn-primary">Get 100 free leads</Link>
             </>
           )}
         </div>

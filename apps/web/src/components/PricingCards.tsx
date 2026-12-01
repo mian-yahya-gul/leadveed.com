@@ -19,7 +19,7 @@ export function PricingCards({ currentPlan }: { currentPlan?: string }) {
         </div>
       </div>
       {cur !== "USD" && <p className="mt-3 text-center text-xs text-ink-400">Approximate. You're billed in US dollars; your bank converts.</p>}
-      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mx-auto mt-10 grid max-w-5xl gap-5 md:grid-cols-3">
         {PLANS.map((p) => {
           const popular = "popular" in p && p.popular;
           const current = currentPlan === p.id;
@@ -32,7 +32,7 @@ export function PricingCards({ currentPlan }: { currentPlan?: string }) {
                 <span className="font-display text-5xl font-extrabold text-ink-950">{price(p.price)}</span>
                 {p.price > 0 && <span className="text-sm text-ink-500">/ month</span>}
               </div>
-              <p className="mt-2 text-xs text-ink-500">{p.price ? `${price(p.price / p.credits * 100)} per 100 leads` : "No card needed"}</p>
+              <p className="mt-2 text-xs text-ink-500">{p.price ? `${price(p.price / p.credits * 1000)} per 1,000 leads` : "No card needed"}</p>
               <ul className="mt-6 flex-1 space-y-3 text-sm">
                 {p.features.map((f) => (
                   <li key={f} className="flex gap-2.5 text-ink-700"><Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />{f}</li>
