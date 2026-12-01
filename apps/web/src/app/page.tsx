@@ -42,7 +42,7 @@ export default async function Home() {
               <span className="bg-gradient-to-r from-signal-300 via-signal-400 to-brand-300 bg-clip-text text-transparent">what you sell.</span>
             </h1>
             <p className="mt-6 max-w-xl animate-fade-up text-lg leading-8 text-ink-300 [animation-delay:120ms]">
-              {leads > 0 ? `${compact(leads)} local businesses` : "Millions of local businesses"} in {stats ? nf.format(stats.countries) : "200+"} countries, with phones, websites and a quality score on every one.
+              {leads > 0 ? `${compact(leads)} local businesses` : "Millions of local businesses"} in {stats?.countries ? nf.format(stats.countries) : "200+"} countries, with phones, websites and a quality score on every one.
               Spot the ones with no website or a slow one, and export a clean list in seconds.
             </p>
             <div className="mt-9 animate-fade-up text-left [animation-delay:180ms]">
@@ -60,9 +60,9 @@ export default async function Home() {
             <p className="text-center text-xs font-bold uppercase tracking-[0.18em] text-ink-300">Built from open, licensed data, merged and scored</p>
             <dl className="mt-7 grid grid-cols-2 gap-6 md:grid-cols-4">
               <Stat icon={Building2} label="Businesses" value={leads ? compact(leads) : "—"} />
-              <Stat icon={Globe2} label="Countries" value={stats ? nf.format(stats.countries) : "—"} />
-              <Stat icon={Phone} label="With a phone" value={stats ? `${Math.round(stats.shares.phone * 100)}%` : "—"} />
-              <Stat icon={BadgeCheck} label="Avg. quality score" value={stats ? `${stats.avgQuality}/100` : "—"} />
+              <Stat icon={Globe2} label="Countries" value={stats?.countries ? nf.format(stats.countries) : "—"} />
+              <Stat icon={Phone} label="With a phone" value={stats && leads ? `${Math.round(stats.shares.phone * 100)}%` : "—"} />
+              <Stat icon={BadgeCheck} label="Avg. quality score" value={stats && leads ? `${stats.avgQuality}/100` : "—"} />
             </dl>
           </div>
         </div>
