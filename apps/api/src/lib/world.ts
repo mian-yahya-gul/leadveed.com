@@ -200,6 +200,7 @@ export async function materialize(rows: Record<string, unknown>[]): Promise<stri
        sources = EXCLUDED.sources, source_count = EXCLUDED.source_count, quality_score = EXCLUDED.quality_score,
        quality = EXCLUDED.quality, release = EXCLUDED.release, last_seen = current_date, missed_releases = 0, updated_at = now()
      WHERE p.release IS DISTINCT FROM EXCLUDED.release`,
-    [JSON.stringify(keep)]);
+    // Postgres text cannot hold NUL characters; a few source records contain them.
+    [JSON.stringify(keep).replace(/\\u0000/g, "")]);
   return keep.map((r) => String(r.id));
 }

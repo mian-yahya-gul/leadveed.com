@@ -92,7 +92,8 @@ def load_csv(dsn: str, csv_path: Path, release: str, countries: list[str] | None
         cur.execute(STAGING)
         with open(csv_path, "rb") as f, cur.copy(f"COPY places_staging ({COLUMNS}) FROM STDIN WITH (FORMAT csv, HEADER true)") as cp:
             while chunk := f.read(8 << 20):
-                cp.write(chunk)
+                # Postgres text cannot hold NUL bytes; a few source records contain them.
+                cp.write(chunk.replace(b"\x00", b""))
         cur.execute("SELECT count(*) FROM places_staging")
         rows_in = cur.fetchone()[0]
 
