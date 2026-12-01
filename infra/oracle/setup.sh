@@ -59,8 +59,11 @@ fi
 
 log "Firewall"
 # Oracle's Ubuntu images ship iptables rules that block everything except SSH. Open 80/443.
+# The rules must sit above Oracle's catch-all REJECT rule, so insert them just before it.
 for port in 80 443; do
-  iptables -C INPUT -p tcp --dport $port -j ACCEPT 2>/dev/null || iptables -I INPUT 6 -m state --state NEW -p tcp --dport $port -j ACCEPT
+  while iptables -D INPUT -p tcp -m state --state NEW --dport $port -j ACCEPT 2>/dev/null; do :; done
+  pos=$(iptables -L INPUT --line-numbers -n | awk '$2 == "REJECT" {print $1; exit}')
+  iptables -I INPUT "${pos:-1}" -p tcp -m state --state NEW --dport $port -j ACCEPT
 done
 netfilter-persistent save
 
