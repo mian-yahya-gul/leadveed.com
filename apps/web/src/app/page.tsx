@@ -84,7 +84,7 @@ export default async function Home() {
               )}
             </div>
             <div className="flex items-center justify-between gap-4 border-t border-ink-100 px-5 py-3.5 text-sm">
-              <span className="flex items-center gap-2 text-ink-500"><Lock className="h-4 w-4" /> Contact details unlock with one credit per lead. Re-exports are free.</span>
+              <span className="flex items-center gap-2 text-ink-500"><Lock className="h-4 w-4" /> Each lead you unlock uses one record from your monthly allowance. Re-exports are free.</span>
               <Link href="/search?city=Dubai&country=AE" className="btn-outline btn-sm">Open in search <ArrowRight className="h-3.5 w-3.5" /></Link>
             </div>
           </div>
@@ -97,7 +97,7 @@ export default async function Home() {
           <p className="eyebrow">Why LeadVeed</p>
           <h2 className="mt-3 text-3xl font-extrabold text-ink-950 sm:text-5xl">Lead data you can actually trust, priced like it should be.</h2>
           <p className="mt-5 text-lg leading-8 text-ink-500">
-            Most lead lists are scraped once and sold forever. LeadVeed rebuilds every month from licensed open data, merges duplicates across sources and tells you how good each record is before you spend a credit.
+            Most lead lists are scraped once and sold forever. LeadVeed rebuilds every month from licensed open data, merges duplicates across sources and tells you how good each record is before you spend a record.
           </p>
         </div>
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -260,7 +260,7 @@ export default async function Home() {
 const FAQ: [string, string][] = [
   ["Where does the data come from?", "From Overture Maps Foundation (published under CDLA Permissive 2.0) and All The Places (CC0), two large open datasets of places built from licensed contributions and businesses' own store locators. We don't scrape sites that forbid it and we don't buy from data brokers. See the data licensing page for details."],
   ["How fresh is it?", "Overture publishes a new release every month and All The Places runs every week. LeadVeed imports the latest release automatically, keeps each lead's id stable, and removes businesses that disappear from the sources."],
-  ["What does one credit buy?", "One credit unlocks one business: every phone number, website, email and social profile we have for it. Once unlocked it stays unlocked for your account, so exporting it again is free."],
+  ["What counts as one record?", "One record unlocks one business: every phone number, website, email and social profile we have for it. Once unlocked it stays unlocked for your account, so exporting it again is free."],
   ["Do you have emails for every business?", "Not yet. Emails come from the source data today, and you can filter for leads that have one. Finding emails from businesses' own websites is next on our roadmap."],
   ["I own a business and want it removed.", "Use the ‘Remove my data’ page. Once you confirm by email we delete the listing and keep it out of future imports."],
   ["Can I pay in PKR or AED?", "Billing is in US dollars through our payment partner, which accepts cards from Pakistan, the UAE and most other countries. The pricing page can show approximate prices in your currency."],

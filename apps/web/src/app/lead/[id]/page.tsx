@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft, Clock, ExternalLink, Flag, Gauge, Globe, Layers, Mail, MapPin, Phone, Share2, ShieldCheck,
+  ArrowLeft, Clock, ExternalLink, Flag, Gauge, Globe, Layers, Mail, MapPin, MessageCircle, Navigation, Phone, Share2, ShieldCheck,
 } from "lucide-react";
 import { auth } from "@/auth";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { QualityBadge, Signals, SpeedPill, NoWebsiteTag } from "@/components/LeadBits";
+import { CopyButton } from "@/components/CopyButton";
 import { LeadMap } from "@/components/LeadMap";
 import { UnlockButton } from "@/components/UnlockButton";
 import { ApiError, getLead } from "@/lib/api";
@@ -41,7 +42,12 @@ export default async function LeadPage({ params }: P) {
   const { id } = await params;
   const [data, session] = await Promise.all([load(id), auth()]);
   if (!data) notFound();
-  const { lead: l, similar } = data;
+  const { lead: l } = data;
+  // Hide the business itself, including duplicate copies of it from another source with a different id.
+  const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const similar = data.similar.filter((s) => s.id !== l.id && norm(s.name) !== norm(l.name));
+  const phone = l.unlocked ? l.phones[0]?.replace(/[^\d+]/g, "") : undefined;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${[l.address.street, l.address.city].filter(Boolean).join(" ")}`)}`;
   const signedIn = !!session?.user;
   const address = [l.address.street, l.address.city, l.address.region, l.address.postcode, countryName(l.address.country)].filter(Boolean).join(", ");
   const ld = {
@@ -68,7 +74,13 @@ export default async function LeadPage({ params }: P) {
               {l.operatingStatus === "temporarily_closed" && <span className="chip border-amber-200 bg-amber-50 text-amber-800">Temporarily closed</span>}
             </div>
             <h1 className="mt-3 text-3xl font-extrabold text-ink-950 sm:text-4xl">{l.name}</h1>
-            <p className="mt-2 flex items-center gap-1.5 text-ink-500"><MapPin className="h-4 w-4 shrink-0" />{flag(l.address.country)} {address || "Address not listed"}</p>
+            <p className="mt-2 flex items-start gap-1.5 text-ink-500"><MapPin className="mt-1 h-4 w-4 shrink-0" /><span>{flag(l.address.country)} {address || "Address not listed"}</span></p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {phone && <a href={`tel:${phone}`} className="btn-primary btn-sm"><Phone className="h-3.5 w-3.5" /> Call</a>}
+              {phone && <a href={`https://wa.me/${phone.replace(/^\+/, "")}`} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>}
+              {l.unlocked && l.emails[0] && <a href={`mailto:${l.emails[0]}`} className="btn-outline btn-sm"><Mail className="h-3.5 w-3.5" /> Email</a>}
+              <a href={mapsUrl} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><Navigation className="h-3.5 w-3.5" /> Google Maps</a>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <Signals lead={l} />
@@ -183,14 +195,17 @@ function ContactRow({ icon: Icon, label, values, unlocked, href, empty }: {
 }) {
   return (
     <div className="flex gap-4 py-3.5">
-      <dt className="flex w-28 shrink-0 items-center gap-2 text-sm text-ink-500"><Icon className="h-4 w-4" /> {label}</dt>
+      <dt className="flex w-24 shrink-0 items-center gap-2 text-sm text-ink-500 sm:w-28"><Icon className="h-4 w-4" /> {label}</dt>
       <dd className="min-w-0 flex-1 space-y-1 text-sm">
         {values.length === 0 ? (empty ?? <span className="text-ink-300">Not found</span>) : values.slice(0, 4).map((v) => (
           unlocked ? (
-            <a key={v} href={href(v)} target={label === "Phone" || label === "Email" ? undefined : "_blank"} rel="noreferrer nofollow"
-              className="flex items-center gap-1.5 truncate font-medium text-ink-900 hover:text-brand-700">
-              <span className="truncate">{v}</span>{label !== "Phone" && label !== "Email" && <ExternalLink className="h-3 w-3 shrink-0 text-ink-400" />}
-            </a>
+            <div key={v} className="flex min-w-0 items-center gap-1.5">
+              <a href={href(v)} target={label === "Phone" || label === "Email" ? undefined : "_blank"} rel="noreferrer nofollow"
+                className="flex min-w-0 items-center gap-1.5 font-medium text-ink-900 hover:text-brand-700">
+                <span className="truncate">{v}</span>{label !== "Phone" && label !== "Email" && <ExternalLink className="h-3 w-3 shrink-0 text-ink-400" />}
+              </a>
+              <CopyButton value={v} label={label.toLowerCase()} />
+            </div>
           ) : (
             <span key={v} className="block truncate font-mono text-ink-400 [filter:blur(0.3px)]">{v}</span>
           )

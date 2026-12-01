@@ -24,7 +24,7 @@ export function UserMenu({ name, image, dark }: { name: string; image: string | 
           <Link href="/dashboard" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-ink-50"><Settings className="h-4 w-4" /> Dashboard</Link>
           <Link href="/dashboard#lists" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-ink-50"><List className="h-4 w-4" /> My lists</Link>
           <Link href="/account" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-ink-50"><UserCog className="h-4 w-4" /> Account, branding and API</Link>
-          <Link href="/pricing" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-ink-50"><CreditCard className="h-4 w-4" /> Plans and credits</Link>
+          <Link href="/pricing" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-ink-50"><CreditCard className="h-4 w-4" /> Plans and records</Link>
           <form action="/api/auth/signout" method="post">
             <SignOutButton />
           </form>

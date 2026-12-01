@@ -50,7 +50,7 @@ export function ResultsTable({ initial, signedIn, query, found }: Props) {
       if (!r.ok) throw new Error(d.error ?? "failed");
       const map = new Map<string, Lead>(d.leads.map((l: Lead) => [l.id, l]));
       setLeads((ls) => ls.map((l) => map.get(l.id) ?? l));
-      setToast({ kind: "ok", text: d.charged ? `Unlocked ${d.charged} lead${d.charged > 1 ? "s" : ""}. ${nf.format(d.balance)} credits left.` : "Already unlocked, no credits used." });
+      setToast({ kind: "ok", text: d.charged ? `Unlocked ${d.charged} lead${d.charged > 1 ? "s" : ""}. ${nf.format(d.balance)} records left this month.` : "Already unlocked, nothing used." });
       router.refresh();
     } catch {
       setToast({ kind: "err", text: "Something went wrong. Please try again." });
@@ -75,7 +75,7 @@ export function ResultsTable({ initial, signedIn, query, found }: Props) {
           <>
             <button className="btn-primary btn-sm" disabled={busy === "bulk"} onClick={() => unlock([...sel])}>
               {busy === "bulk" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Unlock className="h-3.5 w-3.5" />}
-              Unlock {lockedSelected ? `(${lockedSelected} credit${lockedSelected > 1 ? "s" : ""})` : ""}
+              Unlock {lockedSelected ? `(${lockedSelected} record${lockedSelected > 1 ? "s" : ""})` : ""}
             </button>
             <button className="btn-outline btn-sm" onClick={addToList}><FolderPlus className="h-3.5 w-3.5" /> Add to list</button>
             <button className="btn-ghost btn-sm" onClick={() => setSel(new Set())}>Clear</button>
@@ -86,7 +86,57 @@ export function ResultsTable({ initial, signedIn, query, found }: Props) {
         </button>
       </div>
 
-      <div className="card overflow-hidden">
+      {/* Phones: one card per lead */}
+      <ul className="space-y-3 md:hidden">
+        {leads.map((l) => (
+          <li key={l.id} className={`card p-4 ${sel.has(l.id) ? "border-brand-200 bg-brand-50/50" : ""}`}>
+            <div className="flex items-start gap-3">
+              <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 rounded accent-brand-600" aria-label={`Select ${l.name}`} checked={sel.has(l.id)}
+                onChange={() => setSel((s) => { const n = new Set(s); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n; })} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <Link href={`/lead/${l.id}`} className="min-w-0 font-semibold leading-snug text-ink-950 hover:text-brand-700">{l.name}</Link>
+                  <QualityBadge score={l.quality.score} grade={l.quality.grade} />
+                </div>
+                <div className="mt-0.5 truncate text-xs text-ink-500">
+                  {l.categoryLabel ?? "Business"} · {flag(l.address.country)} {l.address.city ?? "—"}
+                </div>
+                <div className="mt-3 space-y-1.5 text-sm">
+                  {l.phones[0] && (
+                    <div className="font-mono text-[13px]">
+                      {l.unlocked ? <a href={`tel:${l.phones[0].replace(/[^\d+]/g, "")}`} className="text-ink-900">{l.phones[0]}</a> : <span className="text-ink-500">{l.phones[0]}</span>}
+                    </div>
+                  )}
+                  <div className="flex min-w-0 items-center gap-2">
+                    {l.websites[0] ? (
+                      <>
+                        {l.unlocked
+                          ? <a href={l.websites[0].startsWith("http") ? l.websites[0] : `https://${l.websites[0]}`} target="_blank" rel="noreferrer nofollow" className="truncate text-brand-700">{(l.domain ?? l.websites[0]).replace(/^https?:\/\/(www\.)?/, "")}</a>
+                          : <span className="truncate text-ink-500">{l.websites[0]}</span>}
+                        <SpeedPill score={l.pagespeed.mobile} />
+                      </>
+                    ) : <NoWebsiteTag />}
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <Signals lead={l} />
+                  {l.unlocked ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600"><Check className="h-3.5 w-3.5" /> Unlocked</span>
+                  ) : (
+                    <button onClick={() => unlock([l.id])} disabled={busy === l.id}
+                      className="btn-outline btn-sm border-brand-200 text-brand-700 hover:border-brand-400 hover:bg-brand-50">
+                      {busy === l.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Lock className="h-3.5 w-3.5" />} Unlock
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {/* Tablets and up: the table */}
+      <div className="card hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] text-sm">
             <thead className="border-b border-ink-100 bg-ink-50/70 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-500">
@@ -215,7 +265,7 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
       a.download = r.headers.get("content-disposition")?.match(/filename="(.+)"/)?.[1] ?? `leadveed.${format}`;
       a.click();
       URL.revokeObjectURL(url);
-      onDone({ kind: "ok", text: `Downloaded. ${r.headers.get("x-credits-charged") ?? 0} credits used, ${r.headers.get("x-credits-balance") ?? "?"} left.` });
+      onDone({ kind: "ok", text: `Downloaded. ${r.headers.get("x-credits-charged") ?? 0} records used, ${r.headers.get("x-credits-balance") ?? "?"} left this month.` });
       onClose();
     } finally { setWorking(false); }
   }
@@ -266,8 +316,8 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
             <dl className="space-y-1.5">
               <Row k="Rows" v={nf.format(preview.rows)} />
               <Row k="Already unlocked (free)" v={nf.format(preview.alreadyUnlocked)} />
-              <Row k="Credits needed" v={<b className="text-ink-950">{nf.format(preview.cost)}</b>} />
-              <Row k="Your balance" v={nf.format(preview.balance)} />
+              <Row k="Records used" v={<b className="text-ink-950">{nf.format(preview.cost)}</b>} />
+              <Row k="Records left this month" v={nf.format(preview.balance)} />
               {preview.rows >= preview.cap && <p className="pt-1 text-xs text-ink-500">Your plan exports up to {nf.format(preview.cap)} rows at a time.</p>}
               {short && <p className="pt-1 text-xs font-medium text-amber-700">You'll get the first {nf.format(preview.balance + preview.alreadyUnlocked)} rows. <Link className="underline" href="/pricing">Top up</Link> for the rest.</p>}
             </dl>
@@ -327,6 +377,29 @@ function ListDialog({ ids, onClose, onDone }: {
           <input className="input" placeholder="New list name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           <button className="btn-primary" disabled={!name.trim() || saving}>Create</button>
         </form>
+      </div>
+    </div>
+  );
+}
+
+/** Placeholder rows shown while a search loads. */
+export function ResultsSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading results">
+      <div className="skeleton mb-4 h-4 w-48" />
+      <div className="mb-5 grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+        {Array.from({ length: 7 }, (_, i) => <div key={i} className={`skeleton h-[58px] rounded-xl ${i > 3 ? "hidden xl:block" : i > 2 ? "hidden sm:block" : ""}`} />)}
+      </div>
+      <div className="card divide-y divide-ink-100 overflow-hidden">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="flex items-center gap-4 px-4 py-4">
+            <div className="skeleton h-4 w-4 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-2"><div className="skeleton h-4 w-2/5" /><div className="skeleton h-3 w-1/4" /></div>
+            <div className="skeleton hidden h-4 w-28 md:block" />
+            <div className="skeleton hidden h-4 w-24 md:block" />
+            <div className="skeleton h-5 w-12 rounded-full" />
+          </div>
+        ))}
       </div>
     </div>
   );

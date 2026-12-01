@@ -14,9 +14,9 @@ export function SummaryStrip({ s, capped }: { s: Summary; capped: boolean }) {
   ];
   return (
     <div className="mb-5">
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+      <dl className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-7">
         {items.map(([k, v, hint]) => (
-          <div key={k} className="rounded-xl border border-ink-100 bg-white px-3 py-2.5" title={hint}>
+          <div key={k} className="min-w-[96px] shrink-0 rounded-xl border border-ink-100 bg-white px-3 py-2 sm:min-w-0 sm:py-2.5" title={hint}>
             <dd className="font-display text-lg font-extrabold tabular-nums text-ink-950">{nf.format(v)}{capped && k === "Matching" ? "+" : ""}</dd>
             <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">{k}</dt>
           </div>

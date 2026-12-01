@@ -43,7 +43,7 @@ export default function DataLicensing() {
       </ul>
 
       <h2 id="quality">The quality score</h2>
-      <p>Every lead gets a score from 0 to 100, shown before you spend a credit:</p>
+      <p>Every lead gets a score from 0 to 100, shown before you spend a record:</p>
       <ul>
         <li>Source confidence, up to 25 points</li>
         <li>Phone number present, 15 points</li>
