@@ -1,5 +1,5 @@
 [Unit]
-Description=LeadVeed monthly data import (Overture Maps + All The Places)
+Description=LeadVeed monthly data import (Overture Maps + All The Places), main markets and rest of world
 After=network-online.target postgresql.service typesense-server.service
 
 [Service]
@@ -11,6 +11,8 @@ Environment=DUCKDB_MEMORY_LIMIT=4GB
 EnvironmentFile=/etc/leadveed/leadveed.env
 # Imports only when a new Overture release is out (the command exits early otherwise).
 ExecStart=/srv/leadveed/venv/bin/python -m leadveed_pipeline run
+# Then every other country as compact Parquet files the API searches directly (also exits early when current).
+ExecStart=/srv/leadveed/venv/bin/python -m leadveed_pipeline world
 Nice=10
 IOSchedulingClass=idle
 TimeoutStartSec=12h
