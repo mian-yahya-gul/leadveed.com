@@ -85,7 +85,10 @@ def download(release: str, out: Path, countries: list[str] | None = None,
     tmp = out.with_suffix(".part")
     writer: pq.ParquetWriter | None = None
     total = 0
-    scanner = dataset.scanner(columns=COLUMNS, filter=flt, batch_size=200_000, use_threads=True)
+    # Small batches and little read-ahead keep memory to a few GB; the defaults read many
+    # files at once and got the import killed on a 12 GB server.
+    scanner = dataset.scanner(columns=COLUMNS, filter=flt, batch_size=50_000, use_threads=True,
+                              batch_readahead=2, fragment_readahead=1)
     for batch in scanner.to_batches():
         if batch.num_rows == 0:
             continue

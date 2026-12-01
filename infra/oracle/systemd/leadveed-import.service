@@ -6,6 +6,8 @@ After=network-online.target postgresql.service typesense-server.service
 Type=oneshot
 User=leadveed
 WorkingDirectory=/srv/leadveed/app/pipeline
+# Leave room for Postgres, Typesense and the site; leadveed.env can override this.
+Environment=DUCKDB_MEMORY_LIMIT=4GB
 EnvironmentFile=/etc/leadveed/leadveed.env
 # Imports only when a new Overture release is out (the command exits early otherwise).
 ExecStart=/srv/leadveed/venv/bin/python -m leadveed_pipeline run
