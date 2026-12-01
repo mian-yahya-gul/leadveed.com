@@ -20,9 +20,11 @@ ARCH=$(dpkg --print-architecture)   # arm64 on Ampere
 
 log "System packages"
 export DEBIAN_FRONTEND=noninteractive
+# ufw conflicts with iptables-persistent, which keeps the firewall rules below across reboots.
+apt-get remove -y -q ufw >/dev/null 2>&1 || true
 apt-get update -q
 apt-get install -y -q ca-certificates curl gnupg git build-essential python3 python3-venv python3-pip \
-  postgresql-16 postgresql-16-postgis-3 postgresql-contrib rclone ufw unattended-upgrades netfilter-persistent \
+  postgresql-16 postgresql-16-postgis-3 postgresql-contrib rclone unattended-upgrades netfilter-persistent \
   iptables-persistent debian-keyring debian-archive-keyring apt-transport-https
 
 log "Node.js 22"
