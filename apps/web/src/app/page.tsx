@@ -1,9 +1,10 @@
 import Link from "next/link";
 import {
   ArrowRight, BadgeCheck, Building2, Check, Download, Gauge, Globe2, Layers, LineChart, Lock, MapPinned,
-  Megaphone, Repeat, Sparkles, Target, X,
+  Megaphone, Phone, Repeat, Sparkles, Target, X,
 } from "lucide-react";
 import { Footer } from "@/components/Footer";
+import { Globe } from "@/components/Globe";
 import { Header } from "@/components/Header";
 import { HeroSearch } from "@/components/HeroSearch";
 import { QualityBadge, Signals, SpeedPill, NoWebsiteTag } from "@/components/LeadBits";
@@ -26,40 +27,49 @@ export default async function Home() {
       <Header dark />
       {/* HERO ---------------------------------------------------------------- */}
       <section className="relative overflow-hidden bg-ink-950 text-white">
-        <div className="grid-bg absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
-        <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-brand-600/35 blur-[120px]" />
-        <div className="absolute -bottom-24 right-[-10%] h-[300px] w-[500px] rounded-full bg-signal-500/10 blur-[100px]" />
-        <div className="relative mx-auto max-w-5xl px-4 pb-24 pt-20 text-center sm:px-6 md:pt-28">
-          <Link href="/data-licensing"
-            className="inline-flex animate-fade-up items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-ink-200 hover:bg-white/10">
-            <span className="h-1.5 w-1.5 rounded-full bg-signal-400 shadow-[0_0_10px_2px] shadow-signal-400/60" />
-            {stats?.lastImport ? `Fresh data: release ${stats.lastImport.release}` : "Refreshed every month from open, licensed sources"}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-          <h1 className="mx-auto mt-6 max-w-4xl animate-fade-up text-4xl font-extrabold leading-[1.05] sm:text-6xl md:text-7xl [animation-delay:60ms]">
-            Find the businesses<br className="hidden sm:block" /> that need{" "}
-            <span className="relative whitespace-nowrap">
-              <span className="relative z-10 bg-gradient-to-r from-signal-300 via-signal-400 to-brand-300 bg-clip-text text-transparent">what you sell</span>
-            </span>
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl animate-fade-up text-lg leading-8 text-ink-300 [animation-delay:120ms]">
-            {leads > 0 ? `${compact(leads)} local businesses` : "Millions of local businesses"} with phone numbers, websites and addresses,
-            merged from multiple open sources and scored for quality. Spot the ones with no website or a slow one, and export a clean list in seconds.
-          </p>
-          <div className="mx-auto mt-10 max-w-4xl animate-fade-up text-left [animation-delay:180ms]">
-            <HeroSearch />
+        <div className="grid-bg absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_70%_40%,black_20%,transparent_70%)]" />
+        <div className="absolute -left-40 top-20 h-[420px] w-[420px] rounded-full bg-brand-600/20 blur-[120px]" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 pb-16 pt-14 sm:px-6 md:pt-20 lg:grid-cols-[1.05fr_1fr] lg:gap-4 lg:pb-24">
+          <div className="min-w-0">
+            <Link href="/data-licensing"
+              className="inline-flex animate-fade-up items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-ink-200 hover:bg-white/10">
+              <span className="h-1.5 w-1.5 rounded-full bg-signal-400 shadow-[0_0_10px_2px] shadow-signal-400/60" />
+              {stats?.lastImport ? `Fresh data: release ${stats.lastImport.release}` : "Refreshed every month from open, licensed sources"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <h1 className="mt-6 animate-fade-up text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl xl:text-[4.25rem] [animation-delay:60ms]">
+              Find the businesses that need{" "}
+              <span className="bg-gradient-to-r from-signal-300 via-signal-400 to-brand-300 bg-clip-text text-transparent">what you sell.</span>
+            </h1>
+            <p className="mt-6 max-w-xl animate-fade-up text-lg leading-8 text-ink-300 [animation-delay:120ms]">
+              {leads > 0 ? `${compact(leads)} local businesses` : "Millions of local businesses"} in {stats ? nf.format(stats.countries) : "200+"} countries, with phones, websites and a quality score on every one.
+              Spot the ones with no website or a slow one, and export a clean list in seconds.
+            </p>
+            <div className="mt-9 animate-fade-up text-left [animation-delay:180ms]">
+              <HeroSearch />
+            </div>
           </div>
-          <dl className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-6 text-left sm:grid-cols-4">
-            <Stat label="Businesses" value={leads ? compact(leads) : "—"} />
-            <Stat label="Countries" value={stats ? nf.format(stats.countries) : "—"} />
-            <Stat label="With a phone" value={stats ? `${Math.round(stats.shares.phone * 100)}%` : "—"} />
-            <Stat label="Avg. quality score" value={stats ? `${stats.avgQuality}/100` : "—"} />
-          </dl>
+          <div className="relative order-first mx-auto aspect-square w-full max-w-[300px] sm:max-w-[420px] lg:order-none lg:max-w-[620px]">
+            <Globe counts={Object.fromEntries((stats?.byCountry ?? []).map((c) => [c.country, c.n]))} className="h-full w-full" />
+          </div>
+        </div>
+
+        {/* Headline numbers in a bordered strip */}
+        <div className="relative mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-8 backdrop-blur">
+            <p className="text-center text-xs font-bold uppercase tracking-[0.18em] text-ink-300">Built from open, licensed data, merged and scored</p>
+            <dl className="mt-7 grid grid-cols-2 gap-6 md:grid-cols-4">
+              <Stat icon={Building2} label="Businesses" value={leads ? compact(leads) : "—"} />
+              <Stat icon={Globe2} label="Countries" value={stats ? nf.format(stats.countries) : "—"} />
+              <Stat icon={Phone} label="With a phone" value={stats ? `${Math.round(stats.shares.phone * 100)}%` : "—"} />
+              <Stat icon={BadgeCheck} label="Avg. quality score" value={stats ? `${stats.avgQuality}/100` : "—"} />
+            </dl>
+          </div>
         </div>
       </section>
 
       {/* PRODUCT PREVIEW --------------------------------------------------- */}
-      <section className="relative -mt-10 px-4 sm:px-6">
+      <section className="relative mt-16 px-4 sm:px-6">
         <div className="mx-auto max-w-6xl">
           <div className="card overflow-hidden">
             <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 bg-ink-50/70 px-5 py-3 text-xs">
@@ -84,7 +94,7 @@ export default async function Home() {
               )}
             </div>
             <div className="flex items-center justify-between gap-4 border-t border-ink-100 px-5 py-3.5 text-sm">
-              <span className="flex items-center gap-2 text-ink-500"><Lock className="h-4 w-4" /> Contact details unlock with one credit per lead. Re-exports are free.</span>
+              <span className="flex items-center gap-2 text-ink-500"><Lock className="h-4 w-4" /> Each lead you unlock uses one record from your monthly allowance. Re-exports are free.</span>
               <Link href="/search?city=Dubai&country=AE" className="btn-outline btn-sm">Open in search <ArrowRight className="h-3.5 w-3.5" /></Link>
             </div>
           </div>
@@ -97,7 +107,7 @@ export default async function Home() {
           <p className="eyebrow">Why LeadVeed</p>
           <h2 className="mt-3 text-3xl font-extrabold text-ink-950 sm:text-5xl">Lead data you can actually trust, priced like it should be.</h2>
           <p className="mt-5 text-lg leading-8 text-ink-500">
-            Most lead lists are scraped once and sold forever. LeadVeed rebuilds every month from licensed open data, merges duplicates across sources and tells you how good each record is before you spend a credit.
+            Most lead lists are scraped once and sold forever. LeadVeed rebuilds every month from licensed open data, merges duplicates across sources and tells you how good each record is before you spend a record.
           </p>
         </div>
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -260,16 +270,17 @@ export default async function Home() {
 const FAQ: [string, string][] = [
   ["Where does the data come from?", "From Overture Maps Foundation (published under CDLA Permissive 2.0) and All The Places (CC0), two large open datasets of places built from licensed contributions and businesses' own store locators. We don't scrape sites that forbid it and we don't buy from data brokers. See the data licensing page for details."],
   ["How fresh is it?", "Overture publishes a new release every month and All The Places runs every week. LeadVeed imports the latest release automatically, keeps each lead's id stable, and removes businesses that disappear from the sources."],
-  ["What does one credit buy?", "One credit unlocks one business: every phone number, website, email and social profile we have for it. Once unlocked it stays unlocked for your account, so exporting it again is free."],
+  ["What counts as one record?", "One record unlocks one business: every phone number, website, email and social profile we have for it. Once unlocked it stays unlocked for your account, so exporting it again is free."],
   ["Do you have emails for every business?", "Not yet. Emails come from the source data today, and you can filter for leads that have one. Finding emails from businesses' own websites is next on our roadmap."],
   ["I own a business and want it removed.", "Use the ‘Remove my data’ page. Once you confirm by email we delete the listing and keep it out of future imports."],
   ["Can I pay in PKR or AED?", "Billing is in US dollars through our payment partner, which accepts cards from Pakistan, the UAE and most other countries. The pricing page can show approximate prices in your currency."],
 ];
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {
   return (
-    <div className="border-l border-white/10 pl-4">
-      <dd className="font-display text-2xl font-bold text-white sm:text-3xl">{value}</dd>
+    <div className="flex flex-col items-center text-center">
+      <Icon className="h-5 w-5 text-signal-400" />
+      <dd className="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">{value}</dd>
       <dt className="mt-1 text-xs uppercase tracking-wider text-ink-400">{label}</dt>
     </div>
   );

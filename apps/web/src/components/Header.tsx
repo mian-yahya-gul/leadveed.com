@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { getMe } from "@/lib/api";
 import { nf } from "@/lib/format";
 import { Logo } from "./Logo";
+import { MobileNav } from "./MobileNav";
 import { UserMenu } from "./UserMenu";
 
 export async function Header({ dark = false }: { dark?: boolean }) {
@@ -22,9 +23,9 @@ export async function Header({ dark = false }: { dark?: boolean }) {
         <div className="ml-auto flex items-center gap-2">
           {session?.user ? (
             <>
-              <Link href="/pricing" title="Credits left"
+              <Link href="/pricing" title="Records left this month"
                 className={`hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold sm:inline-flex ${dark ? "bg-white/10 text-white" : "bg-signal-300/60 text-ink-900"}`}>
-                <Coins className="h-3.5 w-3.5" /> {nf.format(me?.user.credits ?? 0)} credits
+                <Coins className="h-3.5 w-3.5" /> {nf.format(me?.user.credits ?? 0)} records
               </Link>
               <Link href="/dashboard" className={`btn-ghost btn-sm hidden sm:inline-flex ${dark ? "text-ink-100 hover:bg-white/10" : ""}`}>
                 <LayoutDashboard className="h-4 w-4" /> Dashboard
@@ -33,10 +34,11 @@ export async function Header({ dark = false }: { dark?: boolean }) {
             </>
           ) : (
             <>
-              <Link href="/login" className={`btn-ghost ${dark ? "text-ink-100 hover:bg-white/10" : ""}`}>Sign in</Link>
-              <Link href="/login?signup=1" className="btn-primary">Get 100 free leads</Link>
+              <Link href="/login" className={`btn-ghost hidden sm:inline-flex ${dark ? "text-ink-100 hover:bg-white/10" : ""}`}>Sign in</Link>
+              <Link href="/login?signup=1" className="btn-primary px-3 sm:px-4"><span className="sm:hidden">Start free</span><span className="hidden sm:inline">Get 100 free leads</span></Link>
             </>
           )}
+          <MobileNav dark={dark} signedIn={!!session?.user} records={me ? me.user.credits : null} />
         </div>
       </div>
     </header>

@@ -13,8 +13,8 @@ import type { Lead } from "@/lib/types";
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
 const REASONS: Record<string, string> = {
-  signup: "Welcome credits", unlock: "Unlocked leads", export: "Export", plan_refill: "Monthly credits",
-  free_refill: "Monthly free credits", country: "Country changed",
+  signup: "Welcome records", unlock: "Unlocked leads", export: "Export", plan_refill: "Monthly records",
+  free_refill: "Monthly free records", country: "Country changed",
   plan_start: "Plan started", plan_upgrade: "Plan upgrade", refund: "Refund", admin: "Adjustment",
 };
 
@@ -38,7 +38,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
         {sp.upgraded && (
           <div className="mb-6 flex items-center gap-3 rounded-2xl bg-signal-300/50 px-5 py-4 text-sm font-medium text-ink-900">
-            <Sparkles className="h-5 w-5" /> Thanks for upgrading! Your new credits appear here as soon as the payment confirms.
+            <Sparkles className="h-5 w-5" /> Thanks for upgrading! Your new records appear here as soon as the payment confirms.
           </div>
         )}
         <h1 className="text-3xl font-extrabold text-ink-950">{me.user.name ? `Hi, ${me.user.name.split(" ")[0]}` : "Welcome back"}</h1>
@@ -46,7 +46,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           <div className="card relative overflow-hidden p-6 md:col-span-1">
-            <div className="flex items-center justify-between text-sm text-ink-500"><span className="flex items-center gap-2"><Coins className="h-4 w-4" /> Credits</span><span className="chip">{me.plan.name} plan</span></div>
+            <div className="flex items-center justify-between text-sm text-ink-500"><span className="flex items-center gap-2"><Coins className="h-4 w-4" /> Records left</span><span className="chip">{me.plan.name} plan</span></div>
             <div className="mt-3 font-display text-5xl font-extrabold text-ink-950">{nf.format(me.user.credits)}</div>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-ink-100"><div className="h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-400" style={{ width: `${pct}%` }} /></div>
             <p className="mt-2 text-xs text-ink-500">{me.plan.id === "free" ? `Back up to ${nf.format(me.plan.credits)} every month${me.user.home_country ? ` · ${countryName(me.user.home_country)} only` : ""}` : `${nf.format(me.plan.credits)} added each month`} · {nf.format(me.usage.auditsLeft)} website audits left</p>
@@ -101,7 +101,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </section>
             ) : null}
             <section className="card p-6">
-              <h2 className="font-sans font-bold text-ink-950">Credit history</h2>
+              <h2 className="font-sans font-bold text-ink-950">Record history</h2>
               <ul className="mt-4 space-y-2.5 text-sm">
                 {me.ledger.filter((e) => e.delta !== 0).slice(0, 8).map((e, i) => (
                   <li key={i} className="flex justify-between"><span className="text-ink-600">{REASONS[e.reason] ?? e.reason} <span className="text-xs text-ink-400">· {new Date(e.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></span>
