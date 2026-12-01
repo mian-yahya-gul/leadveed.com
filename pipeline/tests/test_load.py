@@ -10,7 +10,8 @@ def test_big_load_rule():
     assert load._big_load(27_000_000, 0)
     assert load._big_load(600_000, 2_000_000)
     assert not load._big_load(100_000, 0)            # small loads keep their indexes
-    assert not load._big_load(600_000, 27_000_000)   # a monthly refresh is mostly updates
+    assert load._big_load(27_000_000, 27_000_000)    # a full refresh rewrites every row
+    assert not load._big_load(600_000, 27_000_000)   # a partial import keeps them
 
 
 @pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="needs TEST_DATABASE_URL")
