@@ -65,7 +65,10 @@ def cmd_run(args) -> int:
 
     ov_file = Path(args.overture_file) if args.overture_file else data_dir / "overture" / f"{release}.parquet"
     if not args.skip_download and not args.overture_file:
-        overture.download(release, ov_file, countries)
+        if ov_file.exists() and not args.force:
+            log.info("overture: reusing %s from an earlier, interrupted run", ov_file)
+        else:
+            overture.download(release, ov_file, countries)
 
     atp_file = Path(args.atp_file) if args.atp_file else None
     atp_run = None

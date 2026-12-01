@@ -7,11 +7,11 @@ numbers, websites and opening hours of chain and franchise locations.
 """
 from __future__ import annotations
 
-import json
 import logging
 import zipfile
 from pathlib import Path
 
+import ijson
 import pyarrow as pa
 import pyarrow.parquet as pq
 import requests
@@ -130,23 +130,24 @@ def flatten_zip(zip_path: Path, out: Path, countries: list[str] | None = None) -
         members = [m for m in z.namelist() if m.endswith(".geojson")]
         for i, m in enumerate(members):
             spider = Path(m).stem
+            # Stream features one at a time: some spiders' files are hundreds of MB, and loading
+            # one whole with json.load got the import killed for running out of memory.
             try:
                 with z.open(m) as f:
-                    data = json.load(f)
-            except (json.JSONDecodeError, UnicodeDecodeError) as e:
-                log.warning("alltheplaces: skipping %s (%s)", m, e)
-                continue
-            for feat in data.get("features", []):
-                row = feature_to_row(feat, spider)
-                if row is None:
-                    continue
-                if wanted is not None and row["country"] not in wanted:
-                    continue
-                buf.append(row)
-            if len(buf) >= 200_000:
-                writer.write_table(pa.Table.from_pylist(buf, schema=SCHEMA))
-                total += len(buf)
-                buf.clear()
+                    for feat in ijson.items(f, "features.item", use_float=True):
+                        row = feature_to_row(feat, spider)
+                        if row is None:
+                            continue
+                        if wanted is not None and row["country"] not in wanted:
+                            continue
+                        buf.append(row)
+                        if len(buf) >= 50_000:
+                            writer.write_table(pa.Table.from_pylist(buf, schema=SCHEMA))
+                            total += len(buf)
+                            buf.clear()
+            except (ijson.JSONError, UnicodeDecodeError) as e:
+                # Empty or broken output from one spider; rows read before the error are kept.
+                log.warning("alltheplaces: skipping the rest of %s (%s)", m, e)
             if i % 500 == 0:
                 log.info("alltheplaces: %d/%d spiders, %s rows", i, len(members), f"{total + len(buf):,}")
     if buf:
