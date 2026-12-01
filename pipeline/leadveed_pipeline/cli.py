@@ -137,6 +137,22 @@ def cmd_world(args) -> int:
     return 0
 
 
+def cmd_load(args) -> int:
+    """Load an already merged CSV (e.g. after a failed load) without merging again."""
+    data_dir = Path(args.data_dir)
+    csv_path = Path(args.csv)
+    release = args.release or csv_path.stem.removeprefix("leads-")
+    stats = {"load": load.load_csv(os.environ["DATABASE_URL"], csv_path, release, env_countries())}
+    if os.environ.get("TYPESENSE_URL"):
+        stats["indexed"] = index.rebuild(os.environ["DATABASE_URL"], os.environ["TYPESENSE_URL"],
+                                         os.environ["TYPESENSE_API_KEY"])
+    st = read_state(data_dir)
+    st.update({"overture": release, "last_stats": stats})
+    write_state(data_dir, st)
+    log.info("Load finished: %s", json.dumps(stats, default=str))
+    return 0
+
+
 def cmd_index(args) -> int:
     index.rebuild(os.environ["DATABASE_URL"], os.environ["TYPESENSE_URL"], os.environ["TYPESENSE_API_KEY"])
     return 0
@@ -156,6 +172,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--skip-load", action="store_true")
     r.add_argument("--force", action="store_true")
     r.set_defaults(fn=cmd_run)
+    ld = sub.add_parser("load", help="load a merged CSV into Postgres and Typesense")
+    ld.add_argument("--csv", required=True)
+    ld.add_argument("--release", help="default: taken from the file name leads-<release>.csv")
+    ld.set_defaults(fn=cmd_load)
     w = sub.add_parser("world", help="build the rest-of-world Parquet files")
     w.add_argument("--release", help="Overture release, default latest")
     w.add_argument("--overture-file", help="use a local Overture parquet instead of downloading")
