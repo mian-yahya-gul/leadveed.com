@@ -16,6 +16,9 @@ export const SearchQuery = z.object({
   has_phone: bool,
   has_email: bool,
   has_socials: bool,
+  real_website: bool,                 // an own domain, not just a Facebook or Instagram page
+  audited: bool,                      // website audit (PageSpeed) done or not yet
+  min_confidence: z.coerce.number().min(0).max(1).optional(),
   min_quality: z.coerce.number().int().min(0).max(100).optional(),
   pagespeed_max: z.coerce.number().int().min(0).max(100).optional(),   // "slow websites" filter
   new_days: z.coerce.number().int().min(1).max(3650).optional(),       // first seen in the last N days
@@ -29,8 +32,13 @@ export const SearchQuery = z.object({
 export type SearchQuery = z.infer<typeof SearchQuery>;
 
 export interface Facet { value: string; count: number }
+export interface Summary {
+  matching: number; withPhone: number; withWebsite: number; realWebsite: number; withEmail: number;
+  cities: number; categories: number;
+}
 export interface SearchResult {
   found: number;
+  summary: Summary;
   page: number;
   perPage: number;
   ids: string[];
@@ -54,6 +62,9 @@ export function typesenseParams(q: SearchQuery): Record<string, string> {
   for (const k of ["has_website", "has_phone", "has_email", "has_socials"] as const) {
     if (q[k] !== undefined) f.push(`${k}:${q[k]}`);
   }
+  if (q.real_website !== undefined) f.push(`has_domain:${q.real_website}`);
+  if (q.audited !== undefined) f.push(`audited:${q.audited}`);
+  if (q.min_confidence !== undefined) f.push(`confidence:>=${q.min_confidence}`);
   if (q.min_quality !== undefined) f.push(`quality_score:>=${q.min_quality}`);
   if (q.pagespeed_max !== undefined) f.push(`pagespeed:<=${q.pagespeed_max}`);
   if (q.new_days !== undefined) f.push(`first_seen:>=${Math.floor(Date.now() / 1000) - q.new_days * 86400}`);
@@ -72,7 +83,7 @@ export function typesenseParams(q: SearchQuery): Record<string, string> {
     query_by_weights: "4,3,2,1",
     filter_by: f.join(" && "),
     sort_by: sort,
-    facet_by: "country,city,category_label,category,category_group,has_website,has_phone,has_email",
+    facet_by: "country,city,category_label,category,category_group,has_website,has_phone,has_email,has_domain",
     max_facet_values: "12",
     page: String(q.page),
     per_page: String(q.per_page),
@@ -92,11 +103,20 @@ async function typesenseSearch(q: SearchQuery): Promise<SearchResult> {
   const d = (await r.json()) as {
     found: number;
     hits: Array<{ document: { id: string } }>;
-    facet_counts: Array<{ field_name: string; counts: Array<{ value: string; count: number }> }>;
+    facet_counts: Array<{ field_name: string; counts: Array<{ value: string; count: number }>; stats?: { total_values?: number } }>;
   };
   const facets: Record<string, Facet[]> = {};
-  for (const fc of d.facet_counts ?? []) facets[fc.field_name] = fc.counts.map((c) => ({ value: c.value, count: c.count }));
-  return { found: d.found, page: q.page, perPage: q.per_page, ids: d.hits.map((h) => h.document.id), facets,
+  const distinct: Record<string, number> = {};
+  for (const fc of d.facet_counts ?? []) {
+    facets[fc.field_name] = fc.counts.map((c) => ({ value: c.value, count: c.count }));
+    distinct[fc.field_name] = fc.stats?.total_values ?? fc.counts.length;
+  }
+  const yes = (k: string) => facets[k]?.find((c) => c.value === "true")?.count ?? 0;
+  const summary: Summary = {
+    matching: d.found, withPhone: yes("has_phone"), withWebsite: yes("has_website"), realWebsite: yes("has_domain"),
+    withEmail: yes("has_email"), cities: distinct.city ?? 0, categories: distinct.category ?? 0,
+  };
+  return { found: d.found, summary, page: q.page, perPage: q.per_page, ids: d.hits.map((h) => h.document.id), facets,
     tookMs: Date.now() - t0, backend: "typesense" };
 }
 
@@ -117,6 +137,9 @@ export function postgresWhere(q: SearchQuery): { where: string; params: unknown[
   if (q.has_phone !== undefined) w.push(q.has_phone ? "cardinality(phones) > 0" : "cardinality(phones) = 0");
   if (q.has_email !== undefined) w.push(q.has_email ? "cardinality(emails) > 0" : "cardinality(emails) = 0");
   if (q.has_socials !== undefined) w.push(q.has_socials ? "cardinality(socials) > 0" : "cardinality(socials) = 0");
+  if (q.real_website !== undefined) w.push(q.real_website ? "domain IS NOT NULL" : "domain IS NULL");
+  if (q.audited !== undefined) w.push(q.audited ? "pagespeed_checked_at IS NOT NULL" : "pagespeed_checked_at IS NULL");
+  if (q.min_confidence !== undefined) add("confidence >= ?", q.min_confidence);
   if (q.min_quality !== undefined) add("quality_score >= ?", q.min_quality);
   if (q.pagespeed_max !== undefined) add("pagespeed_mobile <= ?", q.pagespeed_max);
   if (q.new_days !== undefined) add("first_seen >= current_date - ?::int", q.new_days);
@@ -127,7 +150,7 @@ export function postgresWhere(q: SearchQuery): { where: string; params: unknown[
   return { where: w.length ? "WHERE " + w.join(" AND ") : "", params: p };
 }
 
-async function postgresSearch(q: SearchQuery): Promise<SearchResult> {
+async function postgresSearch(q: SearchQuery, withSummary = true): Promise<SearchResult> {
   const t0 = Date.now();
   const { where, params } = postgresWhere(q);
   const geo = q.lat !== undefined && q.lon !== undefined;
@@ -139,8 +162,14 @@ async function postgresSearch(q: SearchQuery): Promise<SearchResult> {
   const offset = (q.page - 1) * q.per_page;
   const [hits, count, ...facetRows] = await Promise.all([
     pool.query<{ id: string }>(`SELECT id FROM places ${where} ORDER BY ${order} LIMIT ${q.per_page} OFFSET ${offset}`, params),
-    pool.query<{ n: string }>(`SELECT count(*) AS n FROM (SELECT 1 FROM places ${where} LIMIT 100000) t`, params),
-    ...(["country", "city", "category_label", "category"] as const).map((col) =>
+    withSummary ? pool.query<Record<string, string>>(
+      `SELECT count(*) AS n, count(*) FILTER (WHERE p > 0) AS phone, count(*) FILTER (WHERE w > 0) AS web,
+              count(*) FILTER (WHERE d) AS dom, count(*) FILTER (WHERE e > 0) AS email,
+              count(DISTINCT city) AS cities, count(DISTINCT category) AS cats
+       FROM (SELECT cardinality(phones) p, cardinality(websites) w, domain IS NOT NULL d, cardinality(emails) e,
+                    lower(city) city, category FROM places ${where} LIMIT 100000) t`, params)
+      : pool.query<Record<string, string>>(`SELECT count(*) AS n FROM (SELECT 1 FROM places ${where} LIMIT 100000) t`, params),
+    ...(withSummary ? ["country", "city", "category_label", "category"] as const : []).map((col) =>
       pool.query<{ value: string; count: string }>(
         `SELECT ${col} AS value, count(*) AS count FROM (SELECT ${col} FROM places ${where} LIMIT 50000) t
          WHERE ${col} IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 12`, params)),
@@ -148,7 +177,12 @@ async function postgresSearch(q: SearchQuery): Promise<SearchResult> {
   const names = ["country", "city", "category_label", "category"];
   const facets: Record<string, Facet[]> = {};
   facetRows.forEach((r, i) => { facets[names[i]] = r.rows.map((x) => ({ value: x.value, count: Number(x.count) })); });
-  return { found: Number(count.rows[0].n), page: q.page, perPage: q.per_page, ids: hits.rows.map((h) => h.id),
+  const c = count.rows[0];
+  const summary: Summary = {
+    matching: Number(c.n), withPhone: Number(c.phone ?? 0), withWebsite: Number(c.web ?? 0), realWebsite: Number(c.dom ?? 0),
+    withEmail: Number(c.email ?? 0), cities: Number(c.cities ?? 0), categories: Number(c.cats ?? 0),
+  };
+  return { found: Number(c.n), summary, page: q.page, perPage: q.per_page, ids: hits.rows.map((h) => h.id),
     facets, tookMs: Date.now() - t0, backend: "postgres" };
 }
 
@@ -164,16 +198,16 @@ export function useTypesense(q: SearchQuery): boolean {
   return q.country.length > 0 && q.country.every((c) => held.includes(c.toUpperCase()));
 }
 
-export async function search(q: SearchQuery): Promise<SearchResult> {
-  return useTypesense(q) ? typesenseSearch(q) : postgresSearch(q);
+export async function search(q: SearchQuery, opts: { summary?: boolean } = {}): Promise<SearchResult> {
+  return useTypesense(q) ? typesenseSearch(q) : postgresSearch(q, opts.summary ?? true);
 }
 
 /** All ids for an export, in result order, capped. */
 export async function searchIds(q: SearchQuery, limit: number): Promise<string[]> {
   const ids: string[] = [];
   const per = 250;
-  for (let page = 1; ids.length < limit && page <= 400; page++) {
-    const r = await search({ ...q, page, per_page: Math.min(per, 250) } as SearchQuery);
+  for (let page = 1; ids.length < limit && page <= 500; page++) {
+    const r = await search({ ...q, page, per_page: per } as SearchQuery, { summary: false });
     ids.push(...r.ids);
     if (r.ids.length < per) break;
   }

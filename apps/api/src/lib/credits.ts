@@ -1,4 +1,23 @@
+import type { PoolClient } from "pg";
+import { PLANS } from "../plans.js";
 import { tx } from "./db.js";
+
+/**
+ * Free accounts get their monthly records back (up to the free allowance) once a month has
+ * passed since the last top-up. Paid plans are refilled by the Paddle renewal webhook instead.
+ * Call inside a transaction; it locks the user row.
+ */
+export async function topUpFree(c: PoolClient, userId: string): Promise<void> {
+  const { rows: [u] } = await c.query<{ plan: string; credits: number; due: boolean }>(
+    `SELECT plan, credits, coalesce(credits_reset_at, created_at) < now() - interval '1 month' AS due
+     FROM users WHERE id = $1 FOR UPDATE`, [userId]);
+  if (!u || u.plan !== "free" || !u.due) return;
+  const delta = Math.max(0, PLANS.free.credits - u.credits);
+  await c.query("UPDATE users SET credits = credits + $2, credits_reset_at = now() WHERE id = $1", [userId, delta]);
+  if (delta) {
+    await c.query("INSERT INTO credit_ledger (user_id, delta, reason) VALUES ($1, $2, 'free_refill')", [userId, delta]);
+  }
+}
 
 export class PaymentRequired extends Error {
   constructor(public needed: number, public balance: number) {
@@ -14,6 +33,7 @@ export class PaymentRequired extends Error {
 export async function unlock(userId: string, ids: string[], reason: "unlock" | "export", opts: { partial?: boolean; ref?: string } = {}) {
   const unique = [...new Set(ids)];
   return tx(async (c) => {
+    await topUpFree(c, userId);
     const u = await c.query<{ credits: number }>("SELECT credits FROM users WHERE id = $1 FOR UPDATE", [userId]);
     if (!u.rowCount) throw new Error("User not found");
     let balance = u.rows[0].credits;

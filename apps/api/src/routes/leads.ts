@@ -3,10 +3,37 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { PaymentRequired, unlock } from "../lib/credits.js";
 import { pool } from "../lib/db.js";
-import { CSV_HEADER, csvRow, getRows, similar, toLead, unlockedSet } from "../lib/leads.js";
+import { getAccount, type Account } from "../lib/account.js";
+import { CSV_HEADER, csvRow, exportValues, getRows, similar, toLead, unlockedSet } from "../lib/leads.js";
 import { search, SearchQuery, searchIds } from "../lib/search.js";
-import { PLANS, type PlanId } from "../plans.js";
+import { sharePage } from "../lib/sharepage.js";
+import { xlsx } from "../lib/xlsx.js";
 import { userId } from "../server-helpers.js";
+
+/**
+ * Free accounts work in one country they pick. Returns an error to send, or null when the
+ * query may run (with the country pinned for free accounts).
+ */
+function pinCountry(acct: Account | null, q: SearchQuery): { status: number; body: object } | null {
+  if (!acct || !acct.plan.oneCountry) return null;
+  if (!acct.homeCountry) {
+    return { status: 409, body: { error: "choose_country", message: "Free accounts work in one country. Pick yours to start." } };
+  }
+  q.country = [acct.homeCountry];
+  return null;
+}
+
+/** For free accounts, ids outside their country. */
+async function outsideCountry(acct: Account, ids: string[]): Promise<number> {
+  if (!acct.plan.oneCountry || !acct.homeCountry) return 0;
+  const { rows: [r] } = await pool.query<{ n: number }>(
+    "SELECT count(*)::int AS n FROM places WHERE id = ANY($1) AND country IS DISTINCT FROM $2", [ids, acct.homeCountry]);
+  return r.n;
+}
+
+function slug(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "leads";
+}
 
 export async function leadRoutes(app: FastifyInstance) {
   app.get("/v1/search", async (req, reply) => {
@@ -17,11 +44,14 @@ export async function leadRoutes(app: FastifyInstance) {
     if (!uid && q.page > config.anonMaxPages) {
       return reply.code(401).send({ error: "sign_in_required", message: "Create a free account to see more results." });
     }
+    const acct = uid ? await getAccount(uid) : null;
+    const pinned = pinCountry(acct, q);
+    if (pinned) return reply.code(pinned.status).send(pinned.body);
     const res = await search(q);
     const [rows, unlocked] = await Promise.all([getRows(res.ids), unlockedSet(uid, res.ids)]);
     return {
       found: res.found, page: res.page, perPage: res.perPage, tookMs: res.tookMs, backend: res.backend,
-      facets: res.facets,
+      summary: res.summary, facets: res.facets, country: acct?.plan.oneCountry ? acct.homeCountry : null,
       hits: rows.map((r) => toLead(r, unlocked.has(r.id))),
     };
   });
@@ -40,6 +70,12 @@ export async function leadRoutes(app: FastifyInstance) {
     if (!uid) return reply.code(401).send({ error: "sign_in_required" });
     const body = z.object({ ids: z.array(z.string().max(40)).min(1).max(250) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "bad_request" });
+    const acct = await getAccount(uid);
+    if (!acct) return reply.code(401).send({ error: "sign_in_required" });
+    if (acct.plan.oneCountry && !acct.homeCountry) return reply.code(409).send({ error: "choose_country" });
+    if (await outsideCountry(acct, body.data.ids)) {
+      return reply.code(403).send({ error: "outside_plan_country", message: "Free accounts unlock leads in their own country. Upgrade for every country." });
+    }
     try {
       const r = await unlock(uid, body.data.ids, "unlock");
       const rows = await getRows(r.unlocked);
@@ -53,32 +89,38 @@ export async function leadRoutes(app: FastifyInstance) {
   });
 
   /**
-   * Export as CSV. Either a list of ids, or a search query plus a row limit.
-   * Already-unlocked leads are free; new ones cost one credit each. With
+   * Export as CSV, Excel, or a shareable web page. Either a list of ids, or a search query
+   * plus a row limit. Already-unlocked leads are free; new ones cost one credit each. With
    * partial=true the export stops where the balance runs out instead of failing.
    */
   app.post("/v1/export", async (req, reply) => {
     const uid = userId(req);
     if (!uid) return reply.code(401).send({ error: "sign_in_required" });
     const body = z.object({
-      ids: z.array(z.string().max(40)).max(15000).optional(),
+      ids: z.array(z.string().max(40)).max(50000).optional(),
       query: z.record(z.string(), z.string()).optional(),
-      limit: z.number().int().min(1).max(15000).optional(),
+      limit: z.number().int().min(1).max(50000).optional(),
+      format: z.enum(["csv", "xlsx", "html"]).optional().default("csv"),
+      title: z.string().max(120).optional(),    // heading of a shareable page
       partial: z.boolean().optional(),
       preview: z.boolean().optional(),          // just say what it would cost
     }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "bad_request" });
 
-    const { rows: [user] } = await pool.query<{ plan: PlanId; credits: number }>(
-      "SELECT plan, credits FROM users WHERE id = $1", [uid]);
-    if (!user) return reply.code(401).send({ error: "sign_in_required" });
-    const cap = PLANS[user.plan]?.maxExportRows ?? 25;
+    const acct = await getAccount(uid);
+    if (!acct) return reply.code(401).send({ error: "sign_in_required" });
+    const cap = acct.plan.maxExportRows;
 
     let ids = body.data.ids ?? [];
     if (!ids.length && body.data.query) {
       const q = SearchQuery.safeParse(body.data.query);
       if (!q.success) return reply.code(400).send({ error: "bad_query" });
+      const pinned = pinCountry(acct, q.data);
+      if (pinned) return reply.code(pinned.status).send(pinned.body);
       ids = await searchIds(q.data, Math.min(body.data.limit ?? cap, cap));
+    } else if (acct.plan.oneCountry) {
+      if (!acct.homeCountry) return reply.code(409).send({ error: "choose_country" });
+      if (await outsideCountry(acct, ids)) return reply.code(403).send({ error: "outside_plan_country" });
     }
     ids = ids.slice(0, cap);
     if (!ids.length) return reply.code(400).send({ error: "nothing_to_export" });
@@ -86,7 +128,7 @@ export async function leadRoutes(app: FastifyInstance) {
     if (body.data.preview) {
       const have = await unlockedSet(uid, ids);
       const cost = ids.length - have.size;
-      return { rows: ids.length, alreadyUnlocked: have.size, cost, balance: user.credits, cap };
+      return { rows: ids.length, alreadyUnlocked: have.size, cost, balance: acct.credits, cap };
     }
 
     let r;
@@ -101,12 +143,27 @@ export async function leadRoutes(app: FastifyInstance) {
     await pool.query("INSERT INTO exports (user_id, query, rows, credits_used) VALUES ($1, $2, $3, $4)",
       [uid, JSON.stringify(body.data.query ?? { ids: ids.length }), r.unlocked.length, r.charged]);
     const rows = await getRows(r.unlocked);
+    const day = new Date().toISOString().slice(0, 10);
+    reply.header("X-Credits-Charged", String(r.charged)).header("X-Credits-Balance", String(r.balance));
+    if (body.data.format === "xlsx") {
+      const file = xlsx(CSV_HEADER, rows.map((x) => exportValues(x, config.siteUrl)));
+      return reply
+        .header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        .header("Content-Disposition", `attachment; filename="leadveed-${day}.xlsx"`)
+        .send(file);
+    }
+    if (body.data.format === "html") {
+      const title = body.data.title?.trim() || "Business leads";
+      const brand = acct.plan.whiteLabel && acct.brand?.name ? acct.brand : null;
+      return reply
+        .header("Content-Type", "text/html; charset=utf-8")
+        .header("Content-Disposition", `attachment; filename="${slug(title)}-${day}.html"`)
+        .send(sharePage(rows, { title, brand, siteUrl: config.siteUrl }));
+    }
     const csv = [CSV_HEADER.join(","), ...rows.map((x) => csvRow(x, config.siteUrl))].join("\r\n");
     return reply
       .header("Content-Type", "text/csv; charset=utf-8")
-      .header("Content-Disposition", `attachment; filename="leadveed-${new Date().toISOString().slice(0, 10)}.csv"`)
-      .header("X-Credits-Charged", String(r.charged))
-      .header("X-Credits-Balance", String(r.balance))
+      .header("Content-Disposition", `attachment; filename="leadveed-${day}.csv"`)
       .send("﻿" + csv);   // BOM so Excel reads UTF-8 names correctly
   });
 

@@ -23,6 +23,7 @@ export interface LeadRow {
   operating_status: string | null;
   sources: Array<{ dataset: string; [k: string]: unknown }>;
   source_count: number;
+  confidence: number | null;
   quality_score: number;
   quality: Record<string, number>;
   pagespeed_mobile: number | null;
@@ -50,9 +51,11 @@ export interface Lead {
   domain: string | null;
   openingHours: string | null;
   operatingStatus: string | null;
-  signals: { hasPhone: boolean; hasWebsite: boolean; hasEmail: boolean; hasSocials: boolean };
+  signals: { hasPhone: boolean; hasWebsite: boolean; hasRealWebsite: boolean; hasEmail: boolean; hasSocials: boolean };
   sources: string[];
   sourceCount: number;
+  /** 0..1, how sure the sources are that this business exists as described. */
+  confidence: number | null;
   quality: { score: number; grade: "A" | "B" | "C" | "D"; breakdown: Record<string, number> };
   pagespeed: { mobile: number | null; desktop: number | null; metrics: Record<string, unknown> | null; checkedAt: string | null };
   firstSeen: string;
@@ -107,11 +110,13 @@ export function toLead(r: LeadRow, unlocked: boolean): Lead {
     signals: {
       hasPhone: (r.phones ?? []).length > 0,
       hasWebsite: (r.websites ?? []).length > 0,
+      hasRealWebsite: !!r.domain,
       hasEmail: (r.emails ?? []).length > 0,
       hasSocials: (r.socials ?? []).length > 0,
     },
     sources: [...new Set((r.sources ?? []).map((s) => s.dataset))],
     sourceCount: r.source_count,
+    confidence: r.confidence === null || r.confidence === undefined ? null : Math.round(r.confidence * 100) / 100,
     quality: { score: r.quality_score, grade: grade(r.quality_score), breakdown: r.quality ?? {} },
     pagespeed: {
       mobile: r.pagespeed_mobile, desktop: r.pagespeed_desktop,
@@ -138,7 +143,7 @@ export function mask(l: Lead): Lead {
 
 const LEAD_COLS = `id, name, category, category_label, category_group, brand, street, city, region, postcode, country,
   lat, lon, phones, websites, emails, socials, domain, opening_hours, operating_status, sources, source_count,
-  quality_score, quality, pagespeed_mobile, pagespeed_desktop, pagespeed_metrics, pagespeed_checked_at,
+  confidence, quality_score, quality, pagespeed_mobile, pagespeed_desktop, pagespeed_metrics, pagespeed_checked_at,
   first_seen, last_seen, release`;
 
 export async function getRows(ids: string[]): Promise<LeadRow[]> {
@@ -166,8 +171,8 @@ export async function similar(row: LeadRow, limit = 6): Promise<LeadRow[]> {
 }
 
 export const CSV_HEADER = [
-  "leadveed_id", "name", "category", "brand", "phone", "phone_2", "website", "email", "street", "city", "region",
-  "postcode", "country", "latitude", "longitude", "quality_score", "quality_grade", "pagespeed_mobile",
+  "leadveed_id", "name", "category", "brand", "phone", "phone_2", "website", "own_domain", "email", "street", "city", "region",
+  "postcode", "country", "latitude", "longitude", "quality_score", "quality_grade", "confidence", "pagespeed_mobile",
   "facebook_or_social", "opening_hours", "sources", "first_seen", "lead_url",
 ];
 
@@ -179,12 +184,19 @@ function csvCell(v: unknown): string {
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-export function csvRow(r: LeadRow, siteUrl: string): string {
+/** One export row, in CSV_HEADER order. Shared by CSV and Excel exports. */
+export function exportValues(r: LeadRow, siteUrl: string): Array<string | number | null> {
   return [
-    r.id, r.name, r.category_label, r.brand, r.phones?.[0], r.phones?.[1], r.websites?.[0], r.emails?.[0],
+    r.id, r.name, r.category_label, r.brand, r.phones?.[0] ?? null, r.phones?.[1] ?? null, r.websites?.[0] ?? null,
+    r.domain, r.emails?.[0] ?? null,
     r.street, r.city, r.region, r.postcode, r.country, r.lat, r.lon, r.quality_score, grade(r.quality_score),
-    r.pagespeed_mobile, r.socials?.[0], r.opening_hours,
+    r.confidence === null ? null : Math.round(r.confidence * 100) / 100,
+    r.pagespeed_mobile, r.socials?.[0] ?? null, r.opening_hours,
     [...new Set((r.sources ?? []).map((s) => s.dataset))].join("+"), String(r.first_seen).slice(0, 10),
     `${siteUrl}/lead/${r.id}`,
-  ].map(csvCell).join(",");
+  ];
+}
+
+export function csvRow(r: LeadRow, siteUrl: string): string {
+  return exportValues(r, siteUrl).map(csvCell).join(",");
 }
