@@ -29,3 +29,37 @@ def test_drop_indexes_returns_recreatable_statements():
         cur.execute("SELECT count(*) FROM pg_indexes WHERE tablename = 'places'")
         assert cur.fetchone()[0] == before
         conn.rollback()
+
+
+@pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="needs TEST_DATABASE_URL")
+def test_refresh_rewrites_only_changed_rows(tmp_path):
+    import csv
+
+    import psycopg
+    dsn = os.environ["TEST_DATABASE_URL"]
+    cols = load.COLUMNS.split(", ")
+
+    def write(rows):
+        path = tmp_path / "leads-t.csv"
+        with open(path, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(cols)
+            for r in rows:
+                w.writerow([r.get(c, "") for c in cols])
+        return path
+
+    base = {"name_norm": "x", "category": "dentist", "categories": "{dentist}", "city": "Funafuti", "country": "TV",
+            "lat": "-8.52", "lon": "179.19", "phones": "{}", "websites": "{}", "emails": "{}", "socials": "{}",
+            "phone_keys": "{}", "sources": "[]", "source_count": "1", "quality_score": "50", "quality": "{}",
+            "release": "t1"}
+    rows = [dict(base, id="tv-test-1", name="One"), dict(base, id="tv-test-2", name="Two")]
+    try:
+        assert load.load_csv(dsn, write(rows), "t1", ["TV"])["new"] == 2
+        assert load.load_csv(dsn, write(rows), "t1", ["TV"])["updated"] == 0   # nothing changed, nothing rewritten
+        rows[1]["name"] = "Two Dental"
+        assert load.load_csv(dsn, write(rows), "t1", ["TV"])["updated"] == 1
+        with psycopg.connect(dsn) as conn:
+            assert conn.execute("SELECT name FROM places WHERE id = 'tv-test-2'").fetchone()[0] == "Two Dental"
+    finally:
+        with psycopg.connect(dsn) as conn:
+            conn.execute("DELETE FROM places WHERE country::text = 'TV'")

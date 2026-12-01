@@ -78,7 +78,24 @@ ON CONFLICT (id) DO UPDATE SET
   operating_status = EXCLUDED.operating_status, sources = EXCLUDED.sources,
   source_count = EXCLUDED.source_count, quality_score = EXCLUDED.quality_score, quality = EXCLUDED.quality,
   release = EXCLUDED.release, last_seen = current_date, missed_releases = 0, updated_at = now()
+WHERE {changed}
 """
+
+# The columns that make a lead different. A refresh rewrites only rows where one of them changed:
+# rewriting all 27M rows leaves a dead copy of each, ~60 GB more on a 200 GB disk.
+CONTENT = ("name, name_norm, category, category_label, category_group, categories, brand, street, city, region, "
+           "postcode, country, lat, lon, phones, websites, emails, socials, domain, opening_hours, operating_status, "
+           "sources, source_count, quality_score, quality, missed_releases").split(", ")
+
+
+def _changed(a: str, b: str) -> str:
+    """SQL that is true when row `a` differs from row `b` in any content column (missed_releases: 0 for staging)."""
+    left = ", ".join(f"{a}.{c}" for c in CONTENT)
+    right = ", ".join("0" if c == "missed_releases" else f"{b}.{c}" for c in CONTENT)
+    return f"({left}) IS DISTINCT FROM ({right})"
+
+
+UPSERT = UPSERT.format(changed=_changed("p", "EXCLUDED"))
 
 
 def _big_load(rows_in: int, rows_existing: int) -> bool:
@@ -131,9 +148,13 @@ def load_csv(dsn: str, csv_path: Path, release: str, countries: list[str] | None
         # load, drop the secondary indexes and rebuild each one in a single pass afterwards.
         cur.execute("SELECT count(*) FROM places")
         rows_existing = cur.fetchone()[0]
-        rebuild = _big_load(rows_in - suppressed, rows_existing)
-        # the anti-joins below compare two tables of millions of ids; the default work_mem spills to disk
+        # the joins below compare two tables of millions of ids; the default work_mem spills to disk
         cur.execute("SET LOCAL work_mem = '512MB'")
+        rows_changed = 0
+        if rows_existing:
+            cur.execute(f"SELECT count(*) FROM places_staging s JOIN places p ON p.id = s.id WHERE {_changed('p', 's')}")
+            rows_changed = cur.fetchone()[0]
+        rebuild = _big_load(rows_new + rows_changed, rows_existing)
         indexes = _drop_indexes(cur) if rebuild else []
         cur.execute(UPSERT)
         upserted = cur.rowcount
