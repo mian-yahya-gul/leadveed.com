@@ -49,6 +49,27 @@ DELETE FROM ov_d WHERE src_id IN (
   ) WHERE rn > 1
 );
 
+-- Copies that differ only in how complete they are (one has a phone, the other none, or the
+-- phones are written differently) also slip through the passes above. Same name on the same
+-- street within ~1 km is one business; keep the most complete copy.
+DELETE FROM ov_d WHERE src_id IN (
+  SELECT src_id FROM (
+    SELECT src_id, row_number() OVER (
+      PARTITION BY country, name_norm, regexp_replace(lower(street), '[^a-z0-9]', '', 'g'),
+                   floor(lat / 0.01)::BIGINT, floor(lon / 0.01)::BIGINT
+      ORDER BY len(pkeys) + len(websites) + len(emails) DESC, confidence DESC, src_id) AS rn
+    FROM ov_d WHERE street IS NOT NULL AND length(regexp_replace(lower(street), '[^a-z0-9]', '', 'g')) >= 4
+  ) WHERE rn > 1
+);
+-- With no street to compare, a same-name copy with no phone, website or email, within
+-- ~220 m of a copy that has them, adds nothing and is dropped.
+DELETE FROM ov_d WHERE src_id IN (
+  SELECT b.src_id FROM ov_d b JOIN ov_d a
+    ON a.country = b.country AND a.name_norm = b.name_norm AND a.clat = b.clat AND a.clon = b.clon AND a.src_id <> b.src_id
+  WHERE len(b.pkeys) = 0 AND len(b.websites) = 0 AND len(b.emails) = 0
+    AND (len(a.pkeys) > 0 OR len(a.websites) > 0 OR len(a.emails) > 0)
+);
+
 -- 3 ------------------------------------------------------------------------
 CREATE OR REPLACE TABLE cand AS
 WITH a AS (
