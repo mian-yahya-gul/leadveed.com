@@ -29,6 +29,8 @@ export const config = {
   paddleWebhookSecret: process.env.PADDLE_WEBHOOK_SECRET ?? "",
   /** Whop -> Developer -> API keys (server only). Creates hosted checkouts. */
   whopApiKey: process.env.WHOP_API_KEY ?? "",
+  /** The Whop business (biz_...) that owns the LeadVeed products. */
+  whopCompanyId: process.env.WHOP_COMPANY_ID ?? "biz_CpF9eWGIBMzDHJ",
   /** Whop -> Developer -> Webhooks -> the webhook's secret. */
   whopWebhookSecret: process.env.WHOP_WEBHOOK_SECRET ?? "",
   /** Anonymous visitors can page through this many results before being asked to sign up. */
