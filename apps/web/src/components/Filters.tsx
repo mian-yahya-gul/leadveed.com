@@ -1,10 +1,11 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { Briefcase, Loader2, MapPin, RotateCcw, Search, X } from "lucide-react";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { Briefcase, ChevronRight, Loader2, MapPin, RotateCcw, Search, X } from "lucide-react";
 import { Autocomplete } from "./Autocomplete";
 import { countryName, flag, humanize } from "@/lib/format";
-import { GROUPS } from "@/lib/groups";
+import { groupLabel } from "@/lib/groups";
+import { CategoryPicker } from "./CategoryPicker";
 
 type Tri = "" | "true" | "false";
 
@@ -15,7 +16,8 @@ export function Filters({ countries, lockedCountry }: { countries: { country: st
   const [pending, start] = useTransition();
   const [q, setQ] = useState(sp.get("q") ?? "");
   const [cityInput, setCityInput] = useState("");
-  const [catInput, setCatInput] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const closePicker = useCallback(() => setPickerOpen(false), []);
   const [quality, setQuality] = useState(Number(sp.get("min_quality") ?? 0));
 
   useEffect(() => { setQ(sp.get("q") ?? ""); setQuality(Number(sp.get("min_quality") ?? 0)); }, [sp]);
@@ -29,7 +31,7 @@ export function Filters({ countries, lockedCountry }: { countries: { country: st
 
   const country = sp.get("country") ?? "";
   const city = sp.get("city") ?? "";
-  const category = sp.get("category") ?? "";
+  const categories = (sp.get("category") ?? "").split(",").filter(Boolean);
   const group = sp.get("group") ?? "";
   const activeCount = [...sp.keys()].filter((k) => !["page", "sort", "view"].includes(k)).length;
 
@@ -79,22 +81,23 @@ export function Filters({ countries, lockedCountry }: { countries: { country: st
       </div>
 
       <div>
-        <label className="label">Industry</label>
-        <select className="input" value={group} onChange={(e) => set({ group: e.target.value })}>
-          <option value="">All industries</option>
-          {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.emoji} {g.label}</option>)}
-        </select>
-      </div>
-
-      <div>
-        <label className="label">Business type</label>
-        {category ? (
-          <Chip onClear={() => set({ category: null })}><Briefcase className="h-3.5 w-3.5" /> {humanize(category)}</Chip>
-        ) : (
-          <Autocomplete field="category" value={catInput} onChange={setCatInput} country={lockedCountry || country || undefined}
-            placeholder="e.g. dental clinic, gym" icon={<Briefcase className="h-4 w-4" />}
-            onPick={(s) => { setCatInput(""); set({ category: s.value }); }} />
+        <span className="label">Industry or profession</span>
+        <button type="button" onClick={() => setPickerOpen(true)}
+          className="input flex items-center justify-between gap-2 text-left text-ink-500 hover:border-brand-300">
+          <span className="flex min-w-0 items-center gap-2"><Briefcase className="h-4 w-4 shrink-0 text-ink-400" />
+            <span className="truncate">{categories.length || group ? "Change or add more" : "Browse 2,000+ categories"}</span></span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-ink-400" />
+        </button>
+        {(categories.length > 0 || group) && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {group && <Chip onClear={() => set({ group: null })}>{groupLabel(group)}</Chip>}
+            {categories.map((c) => (
+              <Chip key={c} onClear={() => set({ category: categories.filter((x) => x !== c).join(",") || null })}>{humanize(c)}</Chip>
+            ))}
+          </div>
         )}
+        {pickerOpen && <CategoryPicker open onClose={closePicker} country={lockedCountry || country || undefined}
+          selected={categories} onApply={(keys) => set({ category: keys.join(",") || null, group: null })} />}
       </div>
 
       <div className="space-y-4 border-t border-ink-100 pt-6">

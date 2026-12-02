@@ -252,5 +252,8 @@ d("api", async () => {
     expect(s.json().leads).toBeGreaterThan(1000);
     const c = await app.inject({ url: "/v1/suggest?field=city&q=lah", headers: H });
     expect(c.json().items[0].value).toBe("Lahore");
+    const k = await app.inject({ url: "/v1/categories?country=pk", headers: H });
+    expect(k.json().country).toBe("PK");
+    expect(Object.values(k.json().counts as Record<string, number>).some((n) => n > 0)).toBe(true);
   });
 });

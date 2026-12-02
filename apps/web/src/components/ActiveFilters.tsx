@@ -10,7 +10,7 @@ function label(k: string, v: string): string | null {
     case "country": return `${flag(v)} ${countryName(v)}`;
     case "city": return v;
     case "group": return groupLabel(v);
-    case "category": return humanize(v);
+    case "category": { const c = v.split(",").filter(Boolean); return c.length > 1 ? `${humanize(c[0])} +${c.length - 1}` : humanize(v); }
     case "has_website": return v === "true" ? "Has website" : "No website";
     case "real_website": return v === "true" ? "Own website only" : null;
     case "has_phone": return v === "true" ? "Has phone" : "No phone";
