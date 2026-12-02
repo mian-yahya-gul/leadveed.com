@@ -11,13 +11,13 @@ export function Footer() {
             B2B leads built from open, licensed business data, merged, de-duplicated and scored so you spend time selling, not cleaning lists.
           </p>
         </div>
-        <FooterCol title="Product" links={[["Search leads", "/search"], ["Pricing", "/pricing"], ["Dashboard", "/dashboard"]]} />
+        <FooterCol title="Product" links={[["Search leads", "/search"], ["Pricing", "/pricing"], ["Dashboard", "/dashboard"], ["Contact us", "/contact"]]} />
         <FooterCol title="Data" links={[["Data sources and licences", "/data-licensing"], ["Remove my data", "/remove-my-data"], ["Data quality score", "/data-licensing#quality"]]} />
         <FooterCol title="Legal" links={[["Privacy policy", "/privacy"], ["Terms of service", "/terms"], ["Refund policy", "/refunds"]]} />
       </div>
       <div className="border-t border-ink-100">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs leading-5 text-ink-500 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <p>© {new Date().getFullYear()} LeadVeed. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} LeadVeed. All rights reserved. Contact: <a className="underline decoration-ink-300 underline-offset-2 hover:text-ink-800" href="mailto:hello@leadveed.com">hello@leadveed.com</a></p>
           <p>
             Contains data from{" "}
             <a className="underline decoration-ink-300 underline-offset-2 hover:text-ink-800" href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a>{" "}
