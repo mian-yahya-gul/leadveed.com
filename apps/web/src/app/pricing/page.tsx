@@ -5,7 +5,7 @@ import { PricingCards } from "@/components/PricingCards";
 import { api, getMe, safe } from "@/lib/api";
 import { Check, X } from "lucide-react";
 
-export const metadata: Metadata = { title: "Pricing", description: "Start free with 500 leads a month in every country. Launch pricing: Pro from $5 a month, or Pro for life for $49 once." };
+export const metadata: Metadata = { title: "Pricing", description: "Start free with 100 leads a month in every country. Launch pricing: Pro from $5 a month, or Pro for life for $49 once." };
 
 export default async function Pricing() {
   const [me, stock] = await Promise.all([getMe(), safe(api<{ left: number }>("/v1/lifetime", { userId: null }))]);
@@ -23,7 +23,7 @@ export default async function Pricing() {
         <div className="mx-auto mt-20 grid max-w-5xl gap-6 md:grid-cols-2">
           {[
             ["What counts as a record?", "Unlocking or exporting one business. Searching, filtering, quality scores, website scores you can see, and re-exporting leads you already have are free."],
-            ["Do records roll over?", "On Pro, Agency and Lifetime, unused records carry into the next month, up to twice your allowance. The free plan resets to 500 each month."],
+            ["Do records roll over?", "On Pro, Agency and Lifetime, unused records carry into the next month, up to twice your allowance. The free plan resets to 100 each month."],
             ["Will my launch price go up?", "No. If you subscribe at a launch price, you keep it for as long as your plan stays active. New customers pay the regular price once launch pricing ends."],
             ["What does \"fair use\" mean on Agency?", "Export as much as your team needs. Fair use is 100,000 records a month; if you need more than that, email us and we'll sort it out."],
             ["Can I cancel?", "Any time, from the billing portal. You keep your plan until the end of the period you paid for, and you keep every lead you unlocked."],
@@ -40,7 +40,7 @@ export default async function Pricing() {
 
 /** Public list prices, checked on 2 December 2026. */
 const ROWS: [string, string, string, string][] = [
-  ["Free plan", "500 records a month, every country", "100 a month, one country", "Limited credits"],
+  ["Free plan", "100 records a month, every country", "100 a month, one country", "Limited credits"],
   ["Cheapest paid plan", "$7 a month ($5 yearly)", "$12 a month", "From $49 per user a month"],
   ["Records on that plan", "10,000 a month", "5,000 a month", "Credit based"],
   ["Pay once, use for life", "Yes, $49 (first 200 buyers)", "No", "No"],

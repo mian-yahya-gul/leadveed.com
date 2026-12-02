@@ -21,9 +21,9 @@ export interface Plan {
 
 export const PLANS: Record<PlanId, Plan> = {
   free: {
-    id: "free", name: "Free", priceUsd: 0, credits: 500, audits: 100, maxExportRows: 500, seats: 1,
+    id: "free", name: "Free", priceUsd: 0, credits: 100, audits: 100, maxExportRows: 100, seats: 1,
     oneCountry: false, whiteLabel: false,
-    features: ["500 records a month", "Every country", "100 website audits a month", "Every filter, CSV and Excel export", "API and MCP access"],
+    features: ["100 records a month", "Every country", "100 website audits a month", "Every filter, CSV and Excel export", "API and MCP access"],
   },
   pro: {
     id: "pro", name: "Pro", priceUsd: 7, credits: 10000, audits: 5000, maxExportRows: 10000, seats: 2,

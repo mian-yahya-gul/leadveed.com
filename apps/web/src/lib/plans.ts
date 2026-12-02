@@ -2,8 +2,8 @@
 // `price` is the launch price we charge now; `regular` is the normal price it replaces.
 export const PLANS = [
   {
-    id: "free", name: "Free", price: 0, regular: 0, yearly: 0, credits: 500, blurb: "Real leads every month, free for good.",
-    features: ["500 records a month", "Every country", "100 website audits a month", "Every filter, CSV and Excel export", "API and MCP access"],
+    id: "free", name: "Free", price: 0, regular: 0, yearly: 0, credits: 100, blurb: "Real leads every month, free for good.",
+    features: ["100 records a month", "Every country", "100 website audits a month", "Every filter, CSV and Excel export", "API and MCP access"],
   },
   {
     id: "pro", name: "Pro", price: 7, regular: 12, yearly: 60, credits: 10000, blurb: "For freelancers and agencies prospecting every week.", popular: true,
