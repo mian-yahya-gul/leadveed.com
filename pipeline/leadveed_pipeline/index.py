@@ -83,11 +83,25 @@ class Typesense:
         self.s = requests.Session()
         self.s.headers["X-TYPESENSE-API-KEY"] = api_key
 
-    def req(self, method: str, path: str, **kw):
-        r = self.s.request(method, self.url + path, timeout=kw.pop("timeout", 120), **kw)
-        if r.status_code >= 400:
-            raise RuntimeError(f"Typesense {method} {path}: {r.status_code} {r.text[:500]}")
-        return r
+    def req(self, method: str, path: str, retries: int = 0, **kw):
+        """retries: extra tries after a dropped connection or a 5xx, for idempotent calls (imports use upsert)."""
+        timeout = kw.pop("timeout", 120)
+        for attempt in range(retries + 1):
+            try:
+                r = self.s.request(method, self.url + path, timeout=timeout, **kw)
+            except requests.RequestException as e:
+                if attempt == retries:
+                    raise
+                log.warning("index: %s %s failed (%s), retrying", method, path.split("?")[0], e)
+                time.sleep(10 * (attempt + 1))
+                continue
+            if r.status_code >= 500 and attempt < retries:
+                log.warning("index: %s %s returned %s, retrying", method, path.split("?")[0], r.status_code)
+                time.sleep(10 * (attempt + 1))
+                continue
+            if r.status_code >= 400:
+                raise RuntimeError(f"Typesense {method} {path}: {r.status_code} {r.text[:500]}")
+            return r
 
 
 def countries_where(raw: str | None) -> str | None:
@@ -112,7 +126,7 @@ def rebuild(dsn: str, ts_url: str, ts_key: str, batch: int = 20_000, where: str 
         while rows := cur.fetchmany(batch):
             body = "\n".join(json.dumps(_doc(r), ensure_ascii=False) for r in rows)
             res = ts.req("POST", f"/collections/{name}/documents/import?action=upsert&batch_size=2000",
-                         data=body.encode(), headers={"Content-Type": "text/plain"}, timeout=600)
+                         data=body.encode(), headers={"Content-Type": "text/plain"}, timeout=600, retries=4)
             failed = [ln for ln in res.text.splitlines() if '"success":false' in ln]
             if failed:
                 log.warning("index: %d docs failed in batch, first: %s", len(failed), failed[0][:300])
