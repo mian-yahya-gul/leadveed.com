@@ -16,6 +16,11 @@ d("api", async () => {
   process.env.PADDLE_PRICE_PRO = "pri_test_pro";
   process.env.PADDLE_PRICE_PRO_YEARLY = "pri_test_pro_year";
   process.env.PADDLE_PRICE_LIFETIME = "pri_test_life";
+  process.env.WHOP_WEBHOOK_SECRET = "ws_test_secret";
+  process.env.WHOP_PLAN_PRO = "plan_pro";
+  process.env.WHOP_PLAN_PRO_YEARLY = "plan_pro_y";
+  process.env.WHOP_PLAN_AGENCY = "plan_agency";
+  process.env.WHOP_PLAN_LIFETIME = "plan_life";
   const { buildApp } = await import("../src/app.js");
   const { pool } = await import("../src/lib/db.js");
   const app = await buildApp({ logger: false });
@@ -185,6 +190,53 @@ d("api", async () => {
     const bad = await app.inject({ method: "POST", url: "/webhooks/paddle", payload: "{}",
       headers: { "content-type": "application/json", "paddle-signature": "ts=1;h1=nope" } });
     expect(bad.statusCode).toBe(401);
+  });
+
+  it("starts, renews, ends and sells Lifetime from Whop webhooks", async () => {
+    let n = 0;
+    const send = (type: string, data: object, secret = "ws_test_secret") => {
+      const payload = JSON.stringify({ id: `evt_${Date.now()}_${n}`, type, data });
+      const id = `msg_${Date.now()}_${n++}`;
+      const ts = String(Math.floor(Date.now() / 1000));
+      const sig = createHmac("sha256", secret).update(`${id}.${ts}.${payload}`).digest("base64");
+      return app.inject({ method: "POST", url: "/webhooks/whop", payload,
+        headers: { "content-type": "application/json", "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": `v1,${sig}` } });
+    };
+    const me = async () => (await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } })).json().user;
+    await pool.query("UPDATE users SET plan = 'free', credits = 50, billing_subscription_id = NULL WHERE id = $1", [user.id]);
+    const mem = `mem_${Date.now()}`;
+
+    const act = await send("membership.activated", { id: mem, status: "active", plan: { id: "plan_pro" }, metadata: { user_id: user.id, checkout: "pro" } });
+    expect(act.statusCode).toBe(200);
+    expect((await send("payment.succeeded", { id: "pay_1", plan: { id: "plan_pro" }, membership: { id: mem }, metadata: { user_id: user.id, checkout: "pro" } })).statusCode).toBe(200);
+    let u = await me();
+    expect(u.plan).toBe("pro");
+    expect(u.credits).toBe(10000);
+
+    // renewal: rolls over, capped at 2x
+    await pool.query("UPDATE users SET credits = 15000 WHERE id = $1", [user.id]);
+    await send("payment.succeeded", { id: "pay_2", plan: { id: "plan_pro" }, membership: { id: mem } });
+    expect((await me()).credits).toBe(20000);
+
+    // cancel at period end shows as cancelling, then ends
+    await send("membership.updated", { id: mem, status: "active", cancel_at_period_end: true, plan: { id: "plan_pro" } });
+    expect((await me()).plan).toBe("pro");
+    await send("membership.updated", { id: mem, status: "canceled", valid: false, plan: { id: "plan_pro" } });
+    expect((await me()).plan).toBe("free");
+
+    // Lifetime one-time purchase, then a refund gives the spot back
+    await pool.query("UPDATE users SET credits = 20 WHERE id = $1", [user.id]);
+    await send("payment.succeeded", { id: "pay_life", plan: { id: "plan_life" }, metadata: { user_id: user.id, checkout: "lifetime" } });
+    u = await me();
+    expect(u.plan).toBe("lifetime");
+    expect(u.credits).toBe(10000);
+    await send("refund.created", { id: "rf_1", payment: { id: "pay_life", plan: { id: "plan_life" }, metadata: { user_id: user.id, checkout: "lifetime" } } });
+    expect((await me()).plan).toBe("free");
+
+    // bad signature and checkout without keys
+    expect((await send("payment.succeeded", {}, "ws_wrong")).statusCode).toBe(401);
+    const co = await app.inject({ method: "POST", url: "/v1/billing/checkout", headers: { ...H, "x-leadveed-user": user.id }, payload: { plan: "pro" } });
+    expect(co.statusCode).toBe(503);
   });
 
   it("filters on own website, confidence and audit state, and summarises the results", async () => {

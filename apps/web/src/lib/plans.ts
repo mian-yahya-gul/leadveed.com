@@ -23,7 +23,7 @@ export const LIFETIME = {
 
 export type PlanId = (typeof PLANS)[number]["id"] | "lifetime";
 
-/** What /checkout?plan= accepts. Each maps to one Paddle price. */
+/** What /checkout?plan= accepts. Each maps to one Whop plan (WHOP_PLAN_* on the API server). */
 export const CHECKOUTS = {
   pro: { plan: "pro", label: "Pro", price: "$7 a month", note: "10,000 records every month. Cancel any time." },
   pro_yearly: { plan: "pro", label: "Pro, yearly", price: "$60 a year ($5 a month)", note: "10,000 records every month, paid once a year. Cancel any time." },
@@ -34,11 +34,6 @@ export type CheckoutId = keyof typeof CHECKOUTS;
 
 export function isCheckout(id: string): id is CheckoutId {
   return Object.prototype.hasOwnProperty.call(CHECKOUTS, id);
-}
-
-/** Server-side only: Paddle price ids from PADDLE_PRICE_PRO / _PRO_YEARLY / _AGENCY / _LIFETIME. Keep in step with the API. */
-export function paddlePriceId(id: CheckoutId): string {
-  return process.env[`PADDLE_PRICE_${id.toUpperCase()}`] ?? "";
 }
 
 /** Rough display conversions; billing is always in USD. Update now and then. */

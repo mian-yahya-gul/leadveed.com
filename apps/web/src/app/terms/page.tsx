@@ -19,7 +19,7 @@ export default function Terms() {
         <li>Lifetime is a one-time payment for Pro-level access (10,000 credits a month) for as long as LeadVeed operates, without renewals. It is limited to the first 200 buyers, is for one account, and can&apos;t be transferred.</li>
         <li>Subscriptions renew automatically until cancelled. You can cancel any time and keep your plan until the end of the paid period.</li>
         <li>Credits have no cash value and can&apos;t be transferred.</li>
-        <li>Our order process is conducted by our online reseller Paddle.com, which is the merchant of record for all our orders and handles payments, tax, invoices and payment-related customer service.</li>
+        <li>Payments are processed by Whop (whop.com). Your card details go to Whop, never to us. You can manage or cancel a subscription from your Whop orders page.</li>
         <li>You can get a full refund within 14 days of any payment. See our <Link href="/refunds">refund policy</Link>.</li>
       </ul>
       <h2>3. Acceptable use</h2>

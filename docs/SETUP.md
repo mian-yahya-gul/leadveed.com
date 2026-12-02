@@ -101,7 +101,7 @@ time per request at a level a server-rendered Next.js app can exceed.)
 
 setup.sh builds it and runs it as the `leadveed-web` service behind Caddy. Its settings live in
 `/etc/leadveed/web.env` (see `infra/oracle/web.env.example`); setup.sh fills in the internal key and
-`AUTH_SECRET`. Add the Google, Resend and Paddle values from steps 6 to 8, then run
+`AUTH_SECRET`. Add the Google, Resend and Whop values from steps 6 to 8, then run
 `sudo /srv/leadveed/app/infra/oracle/deploy.sh` to rebuild and restart.
 
 Cloudflare caches static files (`/_next/static/...`) at its edge, so most page assets never reach the server.
@@ -123,30 +123,27 @@ While you're in that project: **APIs & Services → Library → PageSpeed Insigh
 - `/etc/leadveed/web.env`: `AUTH_RESEND_KEY` (magic-link sign-in) and `AUTH_EMAIL_FROM="LeadVeed <hello@leadveed.com>"`
 - Server: `RESEND_API_KEY` (removal confirmations)
 
-## 8. Payments (Paddle)
+## 8. Payments (Whop)
 
-Paddle is the merchant of record: it sells to the customer, handles tax worldwide, accepts sellers based in
-Pakistan, and pays out by bank transfer or Payoneer. (Lemon Squeezy closed to new sellers in November 2026.)
+Paddle refused LeadVeed in December 2026 (its rules ban selling marketing data), so payments run on Whop, which pays
+out to Pakistani bank accounts. Whop hosts the checkout; the site never sees card details.
 
 1. Plans (launch pricing, 2 December 2026): Free (100 records a month, every country), **Pro $7/mo or $60/yr**,
-   **Agency $29/mo** and a one-time **Lifetime $49** deal for the first 200 buyers. The site shows the regular
-   prices ($12 Pro, $49 Agency) crossed out; only the launch prices exist in Paddle. In **Catalog → Products**:
-   - Pro: a $7 monthly price and a $60 yearly price.
-   - Agency: a $29 monthly price.
-   - Lifetime: a new product with a $49 one-time price (no billing cycle).
-   Archive the older prices ($19/$49/$99 and $12/$49). Put the four price ids in both `/etc/leadveed/leadveed.env`
-   and `/etc/leadveed/web.env` as `PADDLE_PRICE_PRO`, `PADDLE_PRICE_PRO_YEARLY`, `PADDLE_PRICE_AGENCY` and
-   `PADDLE_PRICE_LIFETIME`.
-2. **Checkout → Checkout settings**: set the default payment link to `https://leadveed.com/checkout`, and request
-   approval for the `leadveed.com` domain (Paddle reviews the live site: pricing, terms, refund and privacy pages).
-   Copy the customer portal link into `/etc/leadveed/web.env` as `PADDLE_CUSTOMER_PORTAL`.
-3. **Developer tools → Authentication → Client-side tokens**: create one and put it in `/etc/leadveed/web.env` as
-   `PADDLE_CLIENT_TOKEN`.
-4. **Developer tools → Notifications → New destination**: URL `https://api.leadveed.com/webhooks/paddle`, events
-   `subscription.created`, `subscription.updated`, `subscription.canceled`, `transaction.completed`. Put its
-   secret key on the server as `PADDLE_WEBHOOK_SECRET`.
-5. Finish **Business account → Verification** (ID and payout details) so live payments can start.
-6. `sudo systemctl restart leadveed-api leadveed-web`.
+   **Agency $29/mo** and a one-time **Lifetime $49** deal for the first 200 buyers. In the Whop business
+   **leadveed** → **Products**: "LeadVeed Pro" ($7 monthly and $60 yearly pricing options), "LeadVeed Agency"
+   ($29 monthly) and "LeadVeed Lifetime" ($49 one-time, stock 200). All hidden from the Whop store, with Whop's
+   automatic "discount" and affiliate rate turned off, and checkout redirect `https://leadveed.com/dashboard?upgraded=1`.
+2. **Developer → API keys → Create**: allow checkout configurations, plans, memberships, payments and webhooks.
+   Put it on the API server as `WHOP_API_KEY` in `/etc/leadveed/leadveed.env` (use `~/lv/setkeys.sh`).
+3. Run `sudo /srv/leadveed/app/infra/oracle/whop-setup.sh`. It lists the plans so their ids can be set as
+   `WHOP_PLAN_PRO`, `WHOP_PLAN_PRO_YEARLY`, `WHOP_PLAN_AGENCY` and `WHOP_PLAN_LIFETIME`, and (with `--webhook`)
+   creates the webhook `https://api.leadveed.com/webhooks/whop` for `payment.succeeded`, `membership.activated`,
+   `membership.updated` and `refund.created`, writing its secret straight into the env file as `WHOP_WEBHOOK_SECRET`.
+4. Finish Whop's identity verification and payout details (the owner's own step).
+5. `sudo systemctl restart leadveed-api leadveed-web`.
+
+Buyers manage cards and cancel at https://whop.com/@me/settings/orders/ (linked from the account page as
+`BILLING_PORTAL_URL`). The old Paddle code stays in `routes/billing.ts` but is unused.
 
 ## 9. Backups (Oracle Object Storage) and automatic deploys
 

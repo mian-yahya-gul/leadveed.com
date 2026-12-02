@@ -8,6 +8,7 @@ import { auditRoutes } from "./routes/audits.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { authRoutes } from "./routes/auth.js";
 import { billingRoutes } from "./routes/billing.js";
+import { whopRoutes } from "./routes/whop.js";
 import { leadRoutes } from "./routes/leads.js";
 import { removalRoutes } from "./routes/removal.js";
 
@@ -63,6 +64,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   });
 
   await app.register(billingRoutes);
+  await app.register(whopRoutes);
   await app.register(leadRoutes);
   await app.register(accountRoutes);
   await app.register(removalRoutes);
