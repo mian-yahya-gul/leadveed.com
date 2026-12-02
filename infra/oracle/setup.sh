@@ -80,16 +80,29 @@ if [[ ! -f $ENV_FILE ]]; then
   curl -fsSL "https://raw.githubusercontent.com/mian-yahya-gul/leadveed.com/${BRANCH}/infra/oracle/leadveed.env.example" -o $ENV_FILE 2>/dev/null \
     || cp "$(dirname "$0")/leadveed.env.example" $ENV_FILE
   sed -i "s/__DB_PASSWORD__/$DB_PASSWORD/; s/__TYPESENSE_KEY__/$TS_KEY/; s/__INTERNAL_KEY__/$INTERNAL_KEY/" $ENV_FILE
-  # DuckDB gets about a third of RAM during imports (8 GB on a 24 GB server, 4 GB on 12 GB).
-  sed -i "s/^DUCKDB_MEMORY_LIMIT=.*/DUCKDB_MEMORY_LIMIT=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 / 1024 / 3 ))GB/" $ENV_FILE
+  # DuckDB gets about a sixth of RAM during imports (4 GB on a 24 GB server, 2 GB on 12 GB):
+  # Typesense keeps ~8 GB of main-market leads in RAM and Postgres needs its share too.
+  sed -i "s/^DUCKDB_MEMORY_LIMIT=.*/DUCKDB_MEMORY_LIMIT=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 / 1024 / 6 ))GB/" $ENV_FILE
   chmod 600 $ENV_FILE && chown leadveed:leadveed $ENV_FILE
   echo "Created $ENV_FILE"
 fi
 set -a; source $ENV_FILE; set +a
 DB_PASSWORD=$(echo "$DATABASE_URL" | sed -E 's#.*://[^:]+:([^@]+)@.*#\1#')
 
+log "Swap (a safety net so a busy import can't get the search engine killed)"
+if ! swapon --show | grep -q /swapfile; then
+  [ -f /swapfile ] || { fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap -q /swapfile; }
+  swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo "/swapfile none swap sw 0 0" >> /etc/fstab
+fi
+echo vm.swappiness=10 > /etc/sysctl.d/90-leadveed-swap.conf && sysctl -q vm.swappiness=10
+
 log "Typesense config"
 sed -i "s/^api-key = .*/api-key = ${TYPESENSE_API_KEY}/; s/^api-address = .*/api-address = 127.0.0.1/" /etc/typesense/typesense-server.ini
+# If memory runs out, the kernel should pick an import job, not the search index (rebuilding it takes hours).
+mkdir -p /etc/systemd/system/typesense-server.service.d
+printf "[Service]\nOOMScoreAdjust=-500\n" > /etc/systemd/system/typesense-server.service.d/oom.conf
+systemctl daemon-reload
 systemctl enable --now typesense-server
 systemctl restart typesense-server
 
