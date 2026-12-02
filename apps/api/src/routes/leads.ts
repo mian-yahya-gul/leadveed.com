@@ -189,6 +189,21 @@ export async function leadRoutes(app: FastifyInstance) {
     return body;
   });
 
+  /** Lead count per category (optionally for one country), for the grouped industry picker. */
+  const catCache = new Map<string, { at: number; body: unknown }>();
+  app.get("/v1/categories", async (req, reply) => {
+    const q = z.object({ country: z.string().length(2).optional() }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "bad_query" });
+    const key = q.data.country?.toUpperCase() ?? "";
+    const hit = catCache.get(key);
+    if (hit && Date.now() - hit.at < 600_000) return hit.body;
+    const { rows } = await pool.query<{ category: string; n: number }>(
+      `SELECT category, sum(n)::int AS n FROM category_stats WHERE ($1 = '' OR country = $1) GROUP BY 1`, [key]);
+    const body = { country: key || null, counts: Object.fromEntries(rows.map((r) => [r.category, r.n])) };
+    catCache.set(key, { at: Date.now(), body });
+    return body;
+  });
+
   /** Autocomplete for the city and category pickers. */
   app.get("/v1/suggest", async (req, reply) => {
     const q = z.object({

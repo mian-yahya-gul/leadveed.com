@@ -27,7 +27,8 @@ function flat(sp: SP): Record<string, string> {
 }
 
 function title(q: Record<string, string>): string {
-  const what = q.category ? `${humanize(q.category)} leads` : q.group ? groupLabel(q.group) : q.q ? `“${q.q}”` : "Businesses";
+  const cats = (q.category ?? "").split(",").filter(Boolean);
+  const what = cats.length ? `${humanize(cats[0])}${cats.length > 1 ? ` and ${cats.length - 1} more` : ""} leads` : q.group ? groupLabel(q.group) : q.q ? `“${q.q}”` : "Businesses";
   const where = q.city ?? (q.country ? countryName(q.country) : "");
   const extra = q.has_website === "false" ? " without a website" : q.pagespeed_max ? " with slow websites" : q.real_website === "true" ? " with their own website" : "";
   return `${what}${extra}${where ? ` in ${where}` : ""}`;
