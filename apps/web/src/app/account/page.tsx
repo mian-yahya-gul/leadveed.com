@@ -42,8 +42,8 @@ export default async function Account() {
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link href="/pricing" className="btn-primary btn-sm">{me.plan.id === "free" ? "Upgrade" : "Change plan"}</Link>
-            {me.plan.id !== "free" && process.env.PADDLE_CUSTOMER_PORTAL && (
-              <a href={process.env.PADDLE_CUSTOMER_PORTAL} className="btn-outline btn-sm">Card, invoices and cancelling</a>
+            {me.plan.id !== "free" && (
+              <a href={process.env.BILLING_PORTAL_URL || "https://whop.com/@me/settings/orders/"} className="btn-outline btn-sm">Card, invoices and cancelling</a>
             )}
           </div>
           {me.plan.id !== "free" && <p className="mt-3 text-xs text-ink-500">Cancelling keeps your plan until the end of the period you&apos;ve paid for.</p>}

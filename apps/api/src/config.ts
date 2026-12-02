@@ -27,6 +27,10 @@ export const config = {
   pagespeedDailyBudget: Number(process.env.PAGESPEED_DAILY_BUDGET ?? 20000),
   /** Paddle -> Developer tools -> Notifications -> the destination's secret key. */
   paddleWebhookSecret: process.env.PADDLE_WEBHOOK_SECRET ?? "",
+  /** Whop -> Developer -> API keys (server only). Creates hosted checkouts. */
+  whopApiKey: process.env.WHOP_API_KEY ?? "",
+  /** Whop -> Developer -> Webhooks -> the webhook's secret. */
+  whopWebhookSecret: process.env.WHOP_WEBHOOK_SECRET ?? "",
   /** Anonymous visitors can page through this many results before being asked to sign up. */
   anonMaxPages: Number(process.env.ANON_MAX_PAGES ?? 3),
 };

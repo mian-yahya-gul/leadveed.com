@@ -53,7 +53,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <p className="mt-1 text-xs"><Link href="/account" className="font-semibold text-brand-700">Account, branding and API keys</Link></p>
             <div className="mt-5 flex gap-2">
               <Link href="/pricing" className="btn-primary btn-sm">{me.plan.id === "free" ? "Upgrade" : "Change plan"}</Link>
-              {me.plan.id !== "free" && process.env.PADDLE_CUSTOMER_PORTAL && <a href={process.env.PADDLE_CUSTOMER_PORTAL} className="btn-outline btn-sm">Billing</a>}
+              {me.plan.id !== "free" && <a href={process.env.BILLING_PORTAL_URL || "https://whop.com/@me/settings/orders/"} className="btn-outline btn-sm">Billing</a>}
             </div>
           </div>
           <Kpi icon={Unlock} label="Leads unlocked" value={me.counts.unlocked} />

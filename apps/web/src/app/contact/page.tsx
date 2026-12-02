@@ -13,7 +13,7 @@ export default function Contact() {
       <h2>Privacy and data requests</h2>
       <p><a href="mailto:privacy@leadveed.com">privacy@leadveed.com</a>, or use the <Link href="/remove-my-data">remove my data</Link> form.</p>
       <h2>Refunds</h2>
-      <p>See our <Link href="/refunds">refund policy</Link>. Payments are processed by Paddle.com, our merchant of record, and you can also request a refund through the link on your receipt.</p>
+      <p>See our <Link href="/refunds">refund policy</Link>. Payments are processed by Whop. You can manage or cancel a subscription from your Whop orders page, linked from your account.</p>
     </LegalPage>
   );
 }

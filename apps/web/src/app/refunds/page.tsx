@@ -13,9 +13,9 @@ export default function Refunds() {
       <h2>Cancelling</h2>
       <p>You can cancel your subscription at any time from the Billing link on your dashboard. You keep your plan and credits until the end of the period you&apos;ve paid for, and you won&apos;t be charged again.</p>
       <h2>How to ask</h2>
-      <p>Email <a href="mailto:hello@leadveed.com">hello@leadveed.com</a> from the address on your account, or reply to your receipt. Our payment partner Paddle can also process refund requests directly through the link on your receipt.</p>
+      <p>Email <a href="mailto:hello@leadveed.com">hello@leadveed.com</a> from the address on your account, or reply to your receipt, and we will refund the payment through Whop.</p>
       <h2>Who processes payments</h2>
-      <p>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the merchant of record for all our orders and handles customer service inquiries and returns related to payments. See also our <Link href="/terms">terms of service</Link>.</p>
+      <p>Payments are processed by Whop (whop.com). Refunds go back to the card or payment method you paid with; your bank may take a few days to show it. See also our <Link href="/terms">terms of service</Link>.</p>
     </LegalPage>
   );
 }
