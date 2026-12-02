@@ -96,6 +96,9 @@ if ! swapon --show | grep -q /swapfile; then
   grep -q '^/swapfile' /etc/fstab || echo "/swapfile none swap sw 0 0" >> /etc/fstab
 fi
 echo vm.swappiness=10 > /etc/sysctl.d/90-leadveed-swap.conf && sysctl -q vm.swappiness=10
+# Security updates install automatically, but never restart services on their own: a restart
+# mid-import kills hours of work. Restart by hand when convenient (needrestart lists what needs it).
+mkdir -p /etc/needrestart/conf.d && echo '$nrconf{restart} = "l";' > /etc/needrestart/conf.d/90-leadveed-norestart.conf
 
 log "Typesense config"
 sed -i "s/^api-key = .*/api-key = ${TYPESENSE_API_KEY}/; s/^api-address = .*/api-address = 127.0.0.1/" /etc/typesense/typesense-server.ini

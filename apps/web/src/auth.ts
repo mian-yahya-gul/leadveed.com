@@ -8,7 +8,7 @@ const adapter = LeadVeedAdapter();
 const providers: any[] = [];
 if (process.env.AUTH_GOOGLE_ID) providers.push(Google);
 if (process.env.AUTH_RESEND_KEY) {
-  providers.push(Resend({ from: process.env.AUTH_EMAIL_FROM ?? "LeadVeed <login@leadveed.com>" }));
+  providers.push(Resend({ from: process.env.AUTH_EMAIL_FROM ?? "LeadVeed <hello@leadveed.com>" }));
 }
 
 // Local testing only: sign in with any email, no password. Only works when the site URL is

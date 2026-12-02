@@ -120,7 +120,7 @@ While you're in that project: **APIs & Services → Library → PageSpeed Insigh
 ## 7. Email (Resend)
 
 <https://resend.com> → add domain `leadveed.com` → add the DNS records it shows in Cloudflare → create an API key.
-- `/etc/leadveed/web.env`: `AUTH_RESEND_KEY` (magic-link sign-in) and `AUTH_EMAIL_FROM="LeadVeed <login@leadveed.com>"`
+- `/etc/leadveed/web.env`: `AUTH_RESEND_KEY` (magic-link sign-in) and `AUTH_EMAIL_FROM="LeadVeed <hello@leadveed.com>"`
 - Server: `RESEND_API_KEY` (removal confirmations)
 
 ## 8. Payments (Paddle)
