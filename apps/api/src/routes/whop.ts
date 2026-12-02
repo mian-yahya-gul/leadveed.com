@@ -90,7 +90,7 @@ export async function whopRoutes(app: FastifyInstance) {
     if (!config.whopApiKey || !planId) return reply.code(503).send({ error: "checkout_off" });
     if (plan === "lifetime" && (await lifetimeSales()).left <= 0) return reply.code(409).send({ error: "sold_out" });
 
-    const common = { metadata: { user_id: uid, checkout: plan }, redirect_url: `${config.siteUrl}/dashboard?upgraded=1` };
+    const common = { account_id: config.whopCompanyId, metadata: { user_id: uid, checkout: plan }, redirect_url: `${config.siteUrl}/dashboard?upgraded=1` };
     const create = (body: Record<string, unknown>) => fetch("https://api.whop.com/api/v1/checkout_configurations", {
       method: "POST",
       headers: { authorization: `Bearer ${config.whopApiKey}`, "content-type": "application/json" },
