@@ -14,6 +14,8 @@ d("api", async () => {
   process.env.INTERNAL_API_KEY = "test-key";
   process.env.PADDLE_WEBHOOK_SECRET = "whsec";
   process.env.PADDLE_PRICE_PRO = "pri_test_pro";
+  process.env.PADDLE_PRICE_PRO_YEARLY = "pri_test_pro_year";
+  process.env.PADDLE_PRICE_LIFETIME = "pri_test_life";
   const { buildApp } = await import("../src/app.js");
   const { pool } = await import("../src/lib/db.js");
   const app = await buildApp({ logger: false });
@@ -39,35 +41,23 @@ d("api", async () => {
     expect(r.statusCode).toBe(401);
   });
 
-  it("new users get 100 free records and must pick one country", async () => {
+  it("new users get 500 free records in every country", async () => {
     const U = { ...H, "x-leadveed-user": user.id };
     const r = await app.inject({ url: "/v1/me", headers: U });
-    expect(r.json().user.credits).toBe(100);
-    expect(r.json().plan.oneCountry).toBe(true);
-    const s = await app.inject({ url: "/v1/search?country=AE", headers: U });
-    expect(s.statusCode).toBe(409);
-    expect(s.json().error).toBe("choose_country");
-    const c = await app.inject({ method: "PUT", url: "/v1/me/country", headers: U, payload: { country: "pk" } });
-    expect(c.json().country).toBe("PK");
-    // the free plan stays in its country whatever the query asks for
-    const s2 = await app.inject({ url: "/v1/search?country=AE&per_page=5", headers: U });
-    expect(s2.statusCode).toBe(200);
-    for (const h of s2.json().hits) expect(h.address.country).toBe("PK");
-    const ae = (await pool.query("SELECT id FROM places WHERE country = 'AE' LIMIT 1")).rows[0].id;
-    const u = await app.inject({ method: "POST", url: "/v1/leads/unlock", headers: U, payload: { ids: [ae] } });
-    expect(u.statusCode).toBe(403);
-    // changing country again straight away is refused
-    const again = await app.inject({ method: "PUT", url: "/v1/me/country", headers: U, payload: { country: "AE" } });
-    expect(again.statusCode).toBe(429);
+    expect(r.json().user.credits).toBe(500);
+    expect(r.json().plan.oneCountry).toBe(false);
+    const s = await app.inject({ url: "/v1/search?country=AE&per_page=5", headers: U });
+    expect(s.statusCode).toBe(200);
+    for (const h of s.json().hits) expect(h.address.country).toBe("AE");
   });
 
   it("tops free accounts back up once a month", async () => {
     const U = { ...H, "x-leadveed-user": user.id };
     await pool.query("UPDATE users SET credits = 3, credits_reset_at = now() - interval '40 days' WHERE id = $1", [user.id]);
     const r = await app.inject({ url: "/v1/me", headers: U });
-    expect(r.json().user.credits).toBe(100);
+    expect(r.json().user.credits).toBe(500);
     const r2 = await app.inject({ url: "/v1/me", headers: U });
-    expect(r2.json().user.credits).toBe(100);
+    expect(r2.json().user.credits).toBe(500);
   });
 
   it("searches with filters and masks contact details for anonymous visitors", async () => {
@@ -135,24 +125,62 @@ d("api", async () => {
     expect(r.statusCode).toBe(200);
     const me = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
     expect(me.json().user.plan).toBe("pro");
-    expect(me.json().user.credits).toBe(start + 5000);
+    expect(me.json().user.credits).toBe(start + 10000);
 
     // the same event again is ignored
     expect((await send({ event_id: `evt_${sub}_1`, event_type: "subscription.created",
       data: { id: sub, status: "active", custom_data: { user_id: user.id }, items: [{ price: { id: "pri_test_pro" } }] } })).json().duplicate).toBe(true);
 
     // renewal: unused credits roll over, capped at 2x the allowance
-    await pool.query("UPDATE users SET credits = 5000 WHERE id = $1", [user.id]);
+    await pool.query("UPDATE users SET credits = 15000 WHERE id = $1", [user.id]);
     await send({ event_id: `evt_${sub}_2`, event_type: "transaction.completed",
       data: { id: "txn_1", origin: "subscription_recurring", subscription_id: sub } });
     const me2 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
-    expect(me2.json().user.credits).toBe(10000);
+    expect(me2.json().user.credits).toBe(20000);
 
     // cancellation at period end drops to free
     await send({ event_id: `evt_${sub}_3`, event_type: "subscription.canceled",
       data: { id: sub, status: "canceled", items: [{ price: { id: "pri_test_pro" } }] } });
     const me3 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
     expect(me3.json().user.plan).toBe("free");
+
+    // yearly Pro: the yearly renewal doesn't refill; the API tops it up monthly instead
+    const ysub = `${sub}_y`;
+    await send({ event_id: `evt_${ysub}_1`, event_type: "subscription.created",
+      data: { id: ysub, status: "active", custom_data: { user_id: user.id },
+        items: [{ price: { id: "pri_test_pro_year", billing_cycle: { interval: "year", frequency: 1 } } }] } });
+    await pool.query("UPDATE users SET credits = 100, credits_reset_at = now() WHERE id = $1", [user.id]);
+    await send({ event_id: `evt_${ysub}_2`, event_type: "transaction.completed",
+      data: { id: "txn_y", origin: "subscription_recurring", subscription_id: ysub } });
+    const y1 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
+    expect(y1.json().user.plan).toBe("pro");
+    expect(y1.json().user.credits).toBe(100);
+    await pool.query("UPDATE users SET credits_reset_at = now() - interval '40 days' WHERE id = $1", [user.id]);
+    const y2 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
+    expect(y2.json().user.credits).toBe(10100);
+    await send({ event_id: `evt_${ysub}_3`, event_type: "subscription.canceled",
+      data: { id: ysub, status: "canceled", items: [{ price: { id: "pri_test_pro_year" } }] } });
+
+    // Lifetime: a one-time purchase, counted against the 200 spots, kept when an old subscription ends
+    const before = (await app.inject({ url: "/v1/lifetime", headers: H })).json();
+    await pool.query("UPDATE users SET credits = 20, plan = 'free' WHERE id = $1", [user.id]);
+    await send({ event_id: `evt_${sub}_life`, event_type: "transaction.completed",
+      data: { id: "txn_life", origin: "web", subscription_id: null, customer_id: "ctm_1",
+        custom_data: { user_id: user.id }, items: [{ price: { id: "pri_test_life" } }] } });
+    const l1 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
+    expect(l1.json().user.plan).toBe("lifetime");
+    expect(l1.json().user.credits).toBe(10000);
+    const after = (await app.inject({ url: "/v1/lifetime", headers: H })).json();
+    expect(after.sold).toBe(before.sold + 1);
+    expect(after.left).toBe(Math.max(0, 200 - after.sold));
+    await send({ event_id: `evt_${sub}_4`, event_type: "subscription.canceled",
+      data: { id: sub, status: "canceled", custom_data: { user_id: user.id }, items: [{ price: { id: "pri_test_pro" } }] } });
+    const l2 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
+    expect(l2.json().user.plan).toBe("lifetime");
+    await pool.query("UPDATE users SET credits_reset_at = now() - interval '40 days', credits = 9000 WHERE id = $1", [user.id]);
+    const l3 = await app.inject({ url: "/v1/me", headers: { ...H, "x-leadveed-user": user.id } });
+    expect(l3.json().user.credits).toBe(19000);
+    await pool.query("UPDATE users SET plan = 'free' WHERE id = $1", [user.id]);
 
     const bad = await app.inject({ method: "POST", url: "/webhooks/paddle", payload: "{}",
       headers: { "content-type": "application/json", "paddle-signature": "ts=1;h1=nope" } });
@@ -227,9 +255,8 @@ d("api", async () => {
     const call = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "search_leads", arguments: { per_page: 3 } } });
     const out = JSON.parse(call.json().result.content[0].text);
     expect(out.leads.length).toBeGreaterThan(0);
-    for (const l of out.leads) expect(l.country).toBe("PK");     // free plan: their one country
     const acct = await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "account", arguments: {} } });
-    expect(JSON.parse(acct.json().result.content[0].text).country).toBe("PK");
+    expect(JSON.parse(acct.json().result.content[0].text).country).toBe("all");     // free plan: every country
 
     await app.inject({ method: "DELETE", url: `/v1/me/keys/${k.json().id}`, headers: U });
     expect((await app.inject({ url: "/v1/me", headers: K })).statusCode).toBe(401);

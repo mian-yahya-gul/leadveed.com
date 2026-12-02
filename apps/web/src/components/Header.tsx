@@ -35,7 +35,7 @@ export async function Header({ dark = false }: { dark?: boolean }) {
           ) : (
             <>
               <Link href="/login" className={`btn-ghost hidden sm:inline-flex ${dark ? "text-ink-100 hover:bg-white/10" : ""}`}>Sign in</Link>
-              <Link href="/login?signup=1" className="btn-primary px-3 sm:px-4"><span className="sm:hidden">Start free</span><span className="hidden sm:inline">Get 100 free leads</span></Link>
+              <Link href="/login?signup=1" className="btn-primary px-3 sm:px-4"><span className="sm:hidden">Start free</span><span className="hidden sm:inline">Get 500 free leads</span></Link>
             </>
           )}
           <MobileNav dark={dark} signedIn={!!session?.user} records={me ? me.user.credits : null} />

@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { createHash, randomBytes } from "node:crypto";
 import { auditsUsed, recordsUsed } from "../lib/account.js";
-import { topUpFree } from "../lib/credits.js";
+import { topUpMonthly } from "../lib/credits.js";
 import { pool, tx } from "../lib/db.js";
 import { getRows, toLead } from "../lib/leads.js";
 import { planOf } from "../plans.js";
@@ -26,7 +26,7 @@ export async function accountRoutes(app: FastifyInstance) {
 
   app.get("/v1/me", async (req) => {
     const uid = userId(req)!;
-    await tx((c) => topUpFree(c, uid));
+    await tx((c) => topUpMonthly(c, uid));
     const [{ rows: [u] }, { rows: ledger }, { rows: exports }, { rows: [counts] }, records, audits] = await Promise.all([
       pool.query(`SELECT id, name, email, image, plan, credits, credits_reset_at, subscription_status, created_at,
                          home_country, brand

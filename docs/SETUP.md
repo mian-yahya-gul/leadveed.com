@@ -128,10 +128,15 @@ While you're in that project: **APIs & Services → Library → PageSpeed Insigh
 Paddle is the merchant of record: it sells to the customer, handles tax worldwide, accepts sellers based in
 Pakistan, and pays out by bank transfer or Payoneer. (Lemon Squeezy closed to new sellers in November 2026.)
 
-1. Plans are Free (100 records a month, one country), **Pro $12/mo** and **Agency $49/mo**. In **Catalog → Products**,
-   make a monthly price of $12 for Pro and $49 for Agency (the first catalog's $19/$49/$99 prices are no longer used;
-   archive them). Put the two price ids in both `/etc/leadveed/leadveed.env` and `/etc/leadveed/web.env` as
-   `PADDLE_PRICE_PRO` and `PADDLE_PRICE_AGENCY`.
+1. Plans (launch pricing, 2 December 2026): Free (500 records a month, every country), **Pro $7/mo or $60/yr**,
+   **Agency $29/mo** and a one-time **Lifetime $49** deal for the first 200 buyers. The site shows the regular
+   prices ($12 Pro, $49 Agency) crossed out; only the launch prices exist in Paddle. In **Catalog → Products**:
+   - Pro: a $7 monthly price and a $60 yearly price.
+   - Agency: a $29 monthly price.
+   - Lifetime: a new product with a $49 one-time price (no billing cycle).
+   Archive the older prices ($19/$49/$99 and $12/$49). Put the four price ids in both `/etc/leadveed/leadveed.env`
+   and `/etc/leadveed/web.env` as `PADDLE_PRICE_PRO`, `PADDLE_PRICE_PRO_YEARLY`, `PADDLE_PRICE_AGENCY` and
+   `PADDLE_PRICE_LIFETIME`.
 2. **Checkout → Checkout settings**: set the default payment link to `https://leadveed.com/checkout`, and request
    approval for the `leadveed.com` domain (Paddle reviews the live site: pricing, terms, refund and privacy pages).
    Copy the customer portal link into `/etc/leadveed/web.env` as `PADDLE_CUSTOMER_PORTAL`.
