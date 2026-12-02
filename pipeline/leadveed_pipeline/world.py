@@ -60,12 +60,20 @@ def partition_raw(raw_file: Path, out_dir: Path, memory_limit: str) -> dict[str,
         shutil.rmtree(out_dir)
     con = duckdb.connect()
     con.execute(f"SET memory_limit = '{memory_limit}'")
+    con.execute("SET threads = 2")  # the free server has 2 cores; more threads means more buffers
     con.execute("SET preserve_insertion_order = false")
     con.execute(f"SET temp_directory = {_q(out_dir.parent / 'duckdb_tmp')}")
+    # ~200 country folders: by default DuckDB keeps 100 files open, each buffering a 122k-row group of
+    # wide nested rows, which ran out of a 3 GB limit. Fewer open files and small row groups keep it flat.
+    for setting in ("SET partitioned_write_max_open_files = 16", "SET partitioned_write_flush_threshold = 50000"):
+        try:
+            con.execute(setting)
+        except duckdb.Error:  # older DuckDB without the setting
+            pass
     con.execute(f"""
       COPY (SELECT *, upper(addresses[1].country) AS cc FROM read_parquet({_q(raw_file)})
             WHERE addresses[1].country IS NOT NULL AND regexp_matches(upper(addresses[1].country), '^[A-Z]{{2}}$'))
-      TO {_q(out_dir)} (FORMAT parquet, PARTITION_BY (cc), COMPRESSION zstd)
+      TO {_q(out_dir)} (FORMAT parquet, PARTITION_BY (cc), COMPRESSION zstd, ROW_GROUP_SIZE 20000)
     """)
     counts = dict(con.execute(f"""
       SELECT cc, count(*) FROM read_parquet({_q(str(out_dir) + '/*/*.parquet')}, hive_partitioning = true) GROUP BY 1
