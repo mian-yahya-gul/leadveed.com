@@ -212,8 +212,8 @@ export default async function Home() {
         <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-xl">
-              <p className="eyebrow text-signal-400">Simple pricing</p>
-              <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">Start free. Upgrade when the leads start closing.</h2>
+              <p className="eyebrow text-signal-400">Launch pricing · up to 58% off</p>
+              <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">Start free. Lock in launch prices, or get Pro for life for $49 once.</h2>
             </div>
             <Link href="/pricing" className="btn-signal">Compare plans <ArrowRight className="h-4 w-4" /></Link>
           </div>
@@ -224,9 +224,9 @@ export default async function Home() {
                   <span className="font-semibold">{p.name}</span>
                   {"popular" in p && p.popular && <span className="rounded-full bg-signal-400 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-950">Popular</span>}
                 </div>
-                <div className="mt-4 font-display text-4xl font-extrabold">${p.price}<span className="text-base font-medium text-ink-400">{p.price ? "/mo" : ""}</span></div>
+                <div className="mt-4 flex items-baseline gap-2 font-display text-4xl font-extrabold">{p.regular > 0 && <span className="text-lg font-semibold text-ink-500 line-through">${p.regular}</span>}${p.price}<span className="text-base font-medium text-ink-400">{p.price ? "/mo" : ""}</span></div>
                 <div className="mt-2 text-sm text-ink-300">{nf.format(p.credits)} records a month</div>
-                <div className="mt-1 text-xs text-ink-500">{p.price ? `$${(p.price / p.credits * 1000).toFixed(2)} per 1,000 leads` : "One country, no card needed"}</div>
+                <div className="mt-1 text-xs text-ink-500">{p.price ? `$${(p.price / p.credits * 1000).toFixed(2)} per 1,000 leads` : "Every country, no card needed"}</div>
               </div>
             ))}
           </div>
@@ -253,10 +253,10 @@ export default async function Home() {
           <div className="grid-bg absolute inset-0 opacity-50" />
           <div className="relative">
             <Building2 className="mx-auto h-10 w-10 text-signal-400" />
-            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Your next 100 customers are already listed.</h2>
-            <p className="mx-auto mt-3 max-w-xl text-brand-100">Create a free account, pick your country, and export 100 leads every month on us. No card needed.</p>
+            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Your next 500 customers are already listed.</h2>
+            <p className="mx-auto mt-3 max-w-xl text-brand-100">Create a free account and export 500 leads every month, in any country, on us. No card needed.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/login?signup=1" className="btn-signal px-6 py-3 text-[15px]">Get 100 free leads <ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/login?signup=1" className="btn-signal px-6 py-3 text-[15px]">Get 500 free leads <ArrowRight className="h-4 w-4" /></Link>
               <Link href="/search" className="btn px-6 py-3 text-[15px] text-white ring-1 ring-white/25 hover:bg-white/10"><Download className="h-4 w-4" /> Explore the data</Link>
             </div>
           </div>

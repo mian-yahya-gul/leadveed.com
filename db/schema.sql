@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS users (
   email           citext UNIQUE,
   "emailVerified" timestamptz,
   image           text,
-  plan            text NOT NULL DEFAULT 'free',     -- free | pro | agency
+  plan            text NOT NULL DEFAULT 'free',     -- free | pro | agency | lifetime
   credits         integer NOT NULL DEFAULT 25,
   credits_reset_at timestamptz,
   billing_customer_id text,
@@ -247,3 +247,11 @@ CREATE TABLE IF NOT EXISTS audit_requests (
 CREATE INDEX IF NOT EXISTS audit_requests_user ON audit_requests (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_requests_batch ON audit_requests (batch);
 CREATE INDEX IF NOT EXISTS audit_requests_pending ON audit_requests (created_at) WHERE done_at IS NULL;
+
+-- ---------------------------------------------------------------------------
+-- v3: launch pricing (2026-12-02). Free is 500 records a month in every country; Pro can be
+-- paid monthly or yearly; Lifetime is a one-time payment (plan = 'lifetime').
+-- ---------------------------------------------------------------------------
+ALTER TABLE users ALTER COLUMN credits SET DEFAULT 500;
+-- 'month' or 'year' for subscriptions; yearly and lifetime accounts are topped up monthly by the API.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS billing_interval text;
