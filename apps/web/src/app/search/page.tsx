@@ -135,8 +135,8 @@ async function Results({ qs, q, apiQuery, view, signedIn, stats }: {
       )}
       {error === "country" && <CountryPicker countries={stats?.byCountry ?? []} />}
       {error === "signin" && (
-        <Empty icon={UserPlus} title="Create a free account to keep browsing" text="Visitors can see the first few pages. Sign up free to see every result and get 500 records every month in every country.">
-          <Link href={`/login?signup=1&next=${encodeURIComponent(link({}))}`} className="btn-primary mt-6">Get 500 free leads a month</Link>
+        <Empty icon={UserPlus} title="Create a free account to keep browsing" text="Visitors can see the first few pages. Sign up free to see every result and get 100 records every month in every country.">
+          <Link href={`/login?signup=1&next=${encodeURIComponent(link({}))}`} className="btn-primary mt-6">Get 100 free leads a month</Link>
         </Empty>
       )}
       {data && data.hits.length === 0 && (

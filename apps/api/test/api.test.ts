@@ -41,10 +41,10 @@ d("api", async () => {
     expect(r.statusCode).toBe(401);
   });
 
-  it("new users get 500 free records in every country", async () => {
+  it("new users get 100 free records in every country", async () => {
     const U = { ...H, "x-leadveed-user": user.id };
     const r = await app.inject({ url: "/v1/me", headers: U });
-    expect(r.json().user.credits).toBe(500);
+    expect(r.json().user.credits).toBe(100);
     expect(r.json().plan.oneCountry).toBe(false);
     const s = await app.inject({ url: "/v1/search?country=AE&per_page=5", headers: U });
     expect(s.statusCode).toBe(200);
@@ -55,9 +55,9 @@ d("api", async () => {
     const U = { ...H, "x-leadveed-user": user.id };
     await pool.query("UPDATE users SET credits = 3, credits_reset_at = now() - interval '40 days' WHERE id = $1", [user.id]);
     const r = await app.inject({ url: "/v1/me", headers: U });
-    expect(r.json().user.credits).toBe(500);
+    expect(r.json().user.credits).toBe(100);
     const r2 = await app.inject({ url: "/v1/me", headers: U });
-    expect(r2.json().user.credits).toBe(500);
+    expect(r2.json().user.credits).toBe(100);
   });
 
   it("searches with filters and masks contact details for anonymous visitors", async () => {

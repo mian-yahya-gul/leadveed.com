@@ -253,10 +253,10 @@ export default async function Home() {
           <div className="grid-bg absolute inset-0 opacity-50" />
           <div className="relative">
             <Building2 className="mx-auto h-10 w-10 text-signal-400" />
-            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Your next 500 customers are already listed.</h2>
-            <p className="mx-auto mt-3 max-w-xl text-brand-100">Create a free account and export 500 leads every month, in any country, on us. No card needed.</p>
+            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Your next 100 customers are already listed.</h2>
+            <p className="mx-auto mt-3 max-w-xl text-brand-100">Create a free account and export 100 leads every month, in any country, on us. No card needed.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/login?signup=1" className="btn-signal px-6 py-3 text-[15px]">Get 500 free leads <ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/login?signup=1" className="btn-signal px-6 py-3 text-[15px]">Get 100 free leads <ArrowRight className="h-4 w-4" /></Link>
               <Link href="/search" className="btn px-6 py-3 text-[15px] text-white ring-1 ring-white/25 hover:bg-white/10"><Download className="h-4 w-4" /> Explore the data</Link>
             </div>
           </div>

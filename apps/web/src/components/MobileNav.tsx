@@ -46,7 +46,7 @@ export function MobileNav({ dark, signedIn, records }: { dark?: boolean; signedI
             ) : (
               <div className="grid grid-cols-2 gap-2 p-1">
                 <Link href="/login" className="btn-outline">Sign in</Link>
-                <Link href="/login?signup=1" className="btn-primary">Get 500 free leads</Link>
+                <Link href="/login?signup=1" className="btn-primary">Get 100 free leads</Link>
               </div>
             )}
           </nav>

@@ -128,7 +128,7 @@ While you're in that project: **APIs & Services → Library → PageSpeed Insigh
 Paddle is the merchant of record: it sells to the customer, handles tax worldwide, accepts sellers based in
 Pakistan, and pays out by bank transfer or Payoneer. (Lemon Squeezy closed to new sellers in November 2026.)
 
-1. Plans (launch pricing, 2 December 2026): Free (500 records a month, every country), **Pro $7/mo or $60/yr**,
+1. Plans (launch pricing, 2 December 2026): Free (100 records a month, every country), **Pro $7/mo or $60/yr**,
    **Agency $29/mo** and a one-time **Lifetime $49** deal for the first 200 buyers. The site shows the regular
    prices ($12 Pro, $49 Agency) crossed out; only the launch prices exist in Paddle. In **Catalog → Products**:
    - Pro: a $7 monthly price and a $60 yearly price.
