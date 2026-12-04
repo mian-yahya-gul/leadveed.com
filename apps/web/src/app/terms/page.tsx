@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Terms of service" };
+export const metadata: Metadata = { title: "Terms of service", description: "The terms for using LeadVeed: accounts, plans, fair use of exported leads, anti-spam rules and how billing through Whop works.", alternates: { canonical: "/terms" } };
 
 export default function Terms() {
   return (

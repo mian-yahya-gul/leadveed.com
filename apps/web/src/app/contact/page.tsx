@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = { title: "Contact", description: "Contact LeadVeed: questions about leads, billing, refunds or data removal. Email hello@leadveed.com and get a reply within one business day.", alternates: { canonical: "/contact" } };
 
 export default function Contact() {
   return (

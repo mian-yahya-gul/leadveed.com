@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Data sources and licences", description: "Where LeadVeed's business data comes from, how it is licensed, merged and scored." };
+export const metadata: Metadata = { title: "Data sources and licences", alternates: { canonical: "/data-licensing" }, description: "Where LeadVeed's business data comes from, how it is licensed, merged and scored." };
 
 export default function DataLicensing() {
   return (

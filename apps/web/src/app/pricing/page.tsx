@@ -5,7 +5,7 @@ import { PricingCards } from "@/components/PricingCards";
 import { api, getMe, safe } from "@/lib/api";
 import { Check, X } from "lucide-react";
 
-export const metadata: Metadata = { title: "Pricing", description: "Start free with 100 leads a month in every country. Launch pricing: Pro from $5 a month, or Pro for life for $49 once." };
+export const metadata: Metadata = { title: "Pricing: free plan, Pro from $5 a month", alternates: { canonical: "/pricing" }, description: "Start free with 100 leads a month in every country. Launch pricing: Pro from $5 a month, or Pro for life for $49 once." };
 
 export default async function Pricing() {
   const [me, stock] = await Promise.all([getMe(), safe(api<{ left: number }>("/v1/lifetime", { userId: null }))]);

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight, BadgeCheck, Building2, Check, Download, Gauge, Globe2, Layers, LineChart, Lock, MapPinned,
@@ -14,6 +15,8 @@ import { PLANS } from "@/lib/plans";
 import type { SearchResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const [stats, preview] = await Promise.all([
@@ -236,6 +239,10 @@ export default async function Home() {
       {/* FAQ ---------------------------------------------------------------- */}
       <section className="mx-auto max-w-3xl px-4 py-24 sm:px-6">
         <h2 className="text-center text-3xl font-extrabold text-ink-950">Questions</h2>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          "@context": "https://schema.org", "@type": "FAQPage",
+          mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+        }).replace(/</g, "\\u003c") }} />
         <div className="mt-10 divide-y divide-ink-100 rounded-2xl border border-ink-100">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group px-6 py-5 [&_summary::-webkit-details-marker]:hidden">
@@ -268,6 +275,10 @@ export default async function Home() {
 }
 
 const FAQ: [string, string][] = [
+  ["What is LeadVeed?", "LeadVeed is a B2B lead database of about 80 million local businesses in 256 countries. You search by business type and city, filter for businesses with no website or a slow one, and export leads with phone numbers, websites, addresses and a 0-100 quality score."],
+  ["Who is LeadVeed for?", "Web designers, SEO and marketing agencies, freelancers and B2B sales teams who sell to local businesses. The most popular search is businesses with no website, which are ready-made prospects for a new site."],
+  ["How much does LeadVeed cost?", "The free plan gives 100 records a month in every country with no card. Pro is $7 a month (or $5 a month billed yearly) with 10,000 exports, Agency is $29 a month, and Lifetime is $49 once for the first 200 buyers. Every paid plan has a 14-day refund."],
+  ["How is LeadVeed different from scraping Google Maps?", "Scraping Google Maps breaks Google's terms and gives raw rows with no scoring. LeadVeed uses openly licensed data, merges duplicate listings, checks each website's speed, and gives every lead a quality score, so you can export only the leads worth calling."],
   ["Where does the data come from?", "From Overture Maps Foundation (published under CDLA Permissive 2.0) and All The Places (CC0), two large open datasets of places built from licensed contributions and businesses' own store locators. We don't scrape sites that forbid it and we don't buy from data brokers. See the data licensing page for details."],
   ["How fresh is it?", "Overture publishes a new release every month and All The Places runs every week. LeadVeed imports the latest release automatically, keeps each lead's id stable, and removes businesses that disappear from the sources."],
   ["What counts as one record?", "One record unlocks one business: every phone number, website, email and social profile we have for it. Once unlocked it stays unlocked for your account, so exporting it again is free."],

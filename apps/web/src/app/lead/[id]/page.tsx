@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const l = d.lead;
   const where = [l.address.city, countryName(l.address.country)].filter(Boolean).join(", ");
   return {
+    alternates: { canonical: `/lead/${(await params).id}` },
     title: `${l.name}${l.categoryLabel ? ` · ${l.categoryLabel}` : ""}${where ? ` in ${where}` : ""}`,
     description: `${l.name} is a ${l.categoryLabel?.toLowerCase() ?? "business"}${where ? ` in ${where}` : ""}. See phone, website, address and a data quality score of ${l.quality.score}/100 on LeadVeed.`,
   };
