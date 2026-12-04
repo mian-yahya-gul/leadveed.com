@@ -1,0 +1,18 @@
+# LeadVeed
+
+> LeadVeed (https://leadveed.com) is a B2B lead database of about 80 million local businesses in 256 countries. Users search by business category and city, filter for businesses with no website or a slow website, and export leads with phone numbers, websites, addresses and quality scores.
+
+## Key facts
+- Data comes from open datasets: Overture Maps (CDLA-Permissive-2.0) and All The Places (CC0).
+- Free plan: 100 records per month, all countries, no card needed.
+- Pro: $7/month or $5/month billed yearly ($60/year), 10,000 exports per month.
+- Agency: $29/month. Lifetime: $49 one-time payment, limited to the first 200 buyers.
+- 14-day refund policy. Payments are processed by Whop.
+- Contact: hello@leadveed.com. Privacy and data removal: privacy@leadveed.com or https://leadveed.com/remove-my-data
+
+## Pages
+- [Home](https://leadveed.com/): what LeadVeed does
+- [Pricing](https://leadveed.com/pricing): plans and limits
+- [Data licensing](https://leadveed.com/data-licensing): data sources and licenses
+- [Remove my data](https://leadveed.com/remove-my-data): opt-out for businesses
+- [Contact](https://leadveed.com/contact)
