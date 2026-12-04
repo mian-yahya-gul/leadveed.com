@@ -11,7 +11,6 @@ export const metadata: Metadata = {
   title: { default: "LeadVeed — B2B leads with phone, website and quality scores", template: "%s · LeadVeed" },
   description:
     "Find local businesses by category and city, see which ones have no website or a slow one, and export verified-source leads with phone numbers, websites and quality scores.",
-  alternates: { canonical: "/" },
   keywords: ["B2B leads", "local business leads", "lead generation", "business database", "leads without website", "phone number leads", "Google Maps alternative leads"],
   openGraph: { siteName: "LeadVeed", type: "website", url: "/" },
   robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" },

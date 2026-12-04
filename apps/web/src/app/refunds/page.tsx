@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Refund policy" };
+export const metadata: Metadata = { title: "Refund policy", description: "LeadVeed refund policy: a 14-day refund on every paid plan, how to ask for one, and what happens to your credits and exports.", alternates: { canonical: "/refunds" } };
 
 export default function Refunds() {
   return (

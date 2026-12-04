@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy policy" };
+export const metadata: Metadata = { title: "Privacy policy", description: "How LeadVeed handles personal data: what we collect, the open data sources behind our business listings, and how to remove a listing.", alternates: { canonical: "/privacy" } };
 
 export default function Privacy() {
   return (

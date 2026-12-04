@@ -3,7 +3,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { RemovalForm } from "@/components/RemovalForm";
 
-export const metadata: Metadata = { title: "Remove my data", description: "Ask LeadVeed to remove a business listing." };
+export const metadata: Metadata = { title: "Remove my data", alternates: { canonical: "/remove-my-data" }, description: "Ask LeadVeed to remove a business listing." };
 
 export default async function RemoveMyData({ searchParams }: { searchParams: Promise<{ lead?: string }> }) {
   const { lead } = await searchParams;
