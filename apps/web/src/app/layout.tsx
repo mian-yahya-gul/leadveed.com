@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     "Find local businesses by category and city, see which ones have no website or a slow one, and export verified-source leads with phone numbers, websites and quality scores.",
   keywords: ["B2B leads", "local business leads", "lead generation", "business database", "leads without website", "phone number leads", "Google Maps alternative leads"],
   openGraph: { siteName: "LeadVeed", type: "website", url: "/" },
+  verification: { other: { "msvalidate.01": "8CDA8512E9CA7077E54AC8E521CD3E83" } },
   robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" },
   twitter: { card: "summary_large_image" },
 };
