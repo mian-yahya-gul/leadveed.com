@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowRight } from "lucide-react";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { api, safe } from "@/lib/api";
+import { countryName, nf } from "@/lib/format";
+import { findCategory, findCity, searchQs, SEO_CATEGORIES, SEO_CITIES, type SeoCategory, type SeoCity } from "@/lib/seo-pages";
+import type { SearchResponse } from "@/lib/types";
+
+export const revalidate = 86400;
+type P = { params: Promise<{ category: string; city: string }> };
+
+export function generateStaticParams() {
+  return [];
+}
+
+async function load(c: SeoCategory, city: SeoCity) {
+  const [all, noSite] = await Promise.all([
+    safe(api<SearchResponse>(`/v1/search?${searchQs(c, city, "&per_page=1")}`, { userId: null })),
+    safe(api<SearchResponse>(`/v1/search?${searchQs(c, city, "&has_website=false&per_page=10")}`, { userId: null })),
+  ]);
+  return { all, noSite };
+}
+
+async function resolve(params: P["params"]) {
+  const p = await params;
+  const c = findCategory(p.category), city = findCity(p.city);
+  if (!c || !city) notFound();
+  return { c, city };
+}
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const { c, city } = await resolve(params);
+  const { all, noSite } = await load(c, city);
+  const total = all?.summary.matching ?? 0, without = noSite?.summary.matching ?? 0;
+  return {
+    title: `${c.many} in ${city.name} without a website: ${nf.format(without)} leads`,
+    description: `${nf.format(total)} ${c.many.toLowerCase()} in ${city.name}, ${countryName(city.country)}, and ${nf.format(without)} of them have no website. Get their phone numbers and addresses as a lead list. 100 free leads a month.`,
+    alternates: { canonical: `/leads/${c.slug}/${city.slug}` },
+    robots: total < 10 ? { index: false, follow: true } : undefined,
+  };
+}
+
+export default async function LeadLanding({ params }: P) {
+  const { c, city } = await resolve(params);
+  const { all, noSite } = await load(c, city);
+  const s = all?.summary;
+  const total = s?.matching ?? 0, without = noSite?.summary.matching ?? 0;
+  const pct = total ? Math.round((without / total) * 100) : 0;
+  const answer = `LeadVeed lists ${nf.format(total)} ${c.many.toLowerCase()} in ${city.name}, ${countryName(city.country)}. ${nf.format(without)} of them (${pct}%) have no website, and ${nf.format(s?.withPhone ?? 0)} have a phone number, which makes them ready prospects for web design, SEO and marketing services.`;
+  const faq: [string, string][] = [
+    [`How many ${c.many.toLowerCase()} in ${city.name} have no website?`, `${nf.format(without)} out of ${nf.format(total)} (${pct}%), according to LeadVeed's latest data.`],
+    [`How do I get a list of ${c.many.toLowerCase()} in ${city.name}?`, `Create a free LeadVeed account, open the search for ${c.many.toLowerCase()} in ${city.name}, and export the results. The free plan includes 100 records a month; Pro starts at $5 a month.`],
+    ["Where does the data come from?", "From open datasets: Overture Maps (CDLA Permissive 2.0) and All The Places (CC0), merged and scored for quality by LeadVeed."],
+  ];
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Leads", item: "https://leadveed.com/leads" },
+        { "@type": "ListItem", position: 2, name: `${c.many} in ${city.name}` },
+      ] },
+      { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+    ],
+  };
+  const others = SEO_CITIES.filter((x) => x.slug !== city.slug).slice(0, 12);
+  return (
+    <>
+      <Header />
+      <main className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+        <nav className="text-sm text-ink-500"><Link href="/leads" className="hover:text-ink-900">Leads</Link> / {c.many} in {city.name}</nav>
+        <h1 className="mt-3 text-4xl font-extrabold text-ink-950">{c.many} in {city.name} without a website</h1>
+        <p className="mt-4 text-lg leading-8 text-ink-700">{answer}</p>
+
+        <dl className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[["Listed", total], ["No website", without], ["With phone", s?.withPhone ?? 0], ["With email", s?.withEmail ?? 0]].map(([k, v]) => (
+            <div key={k as string} className="card p-4"><dt className="text-xs uppercase tracking-wider text-ink-500">{k}</dt><dd className="mt-1 text-2xl font-bold text-ink-950">{nf.format(v as number)}</dd></div>
+          ))}
+        </dl>
+
+        {noSite?.hits.length ? (
+          <section className="mt-10">
+            <h2 className="text-2xl font-bold text-ink-950">Sample: {c.many.toLowerCase()} in {city.name} with no website</h2>
+            <ul className="mt-4 divide-y divide-ink-100 rounded-2xl border border-ink-100">
+              {noSite.hits.map((l) => (
+                <li key={l.id} className="flex items-center justify-between gap-4 px-5 py-3">
+                  <Link href={`/lead/${l.id}`} className="font-medium text-ink-900 hover:underline">{l.name}</Link>
+                  <span className="text-sm text-ink-500">Quality {l.quality.score}/100</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <div className="mt-10 flex flex-wrap gap-3">
+          <Link href={`/search?${searchQs(c, city, "&has_website=false")}`} className="btn-primary px-5 py-3">See all {nf.format(without)} leads <ArrowRight className="h-4 w-4" /></Link>
+          <Link href="/login?signup=1" className="btn px-5 py-3 ring-1 ring-ink-200">Get 100 free leads a month</Link>
+        </div>
+
+        <section className="mt-14">
+          <h2 className="text-2xl font-bold text-ink-950">Questions</h2>
+          {faq.map(([q, a]) => (<div key={q} className="mt-5"><h3 className="font-semibold text-ink-900">{q}</h3><p className="mt-1 text-ink-600">{a}</p></div>))}
+        </section>
+
+        <section className="mt-14">
+          <h2 className="text-xl font-bold text-ink-950">{c.many} in other cities</h2>
+          <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            {others.map((o) => <Link key={o.slug} href={`/leads/${c.slug}/${o.slug}`} className="rounded-full border border-ink-200 px-3 py-1 text-ink-700 hover:bg-ink-50">{o.name}</Link>)}
+          </div>
+          <h2 className="mt-8 text-xl font-bold text-ink-950">Other businesses in {city.name}</h2>
+          <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            {SEO_CATEGORIES.filter((x) => x.slug !== c.slug).map((o) => <Link key={o.slug} href={`/leads/${o.slug}/${city.slug}`} className="rounded-full border border-ink-200 px-3 py-1 text-ink-700 hover:bg-ink-50">{o.many}</Link>)}
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
