@@ -11,7 +11,7 @@ export function Footer() {
             B2B leads built from open, licensed business data, merged, de-duplicated and scored so you spend time selling, not cleaning lists.
           </p>
         </div>
-        <FooterCol title="Product" links={[["Search leads", "/search"], ["Pricing", "/pricing"], ["Dashboard", "/dashboard"], ["Contact us", "/contact"]]} />
+        <FooterCol title="Product" links={[["Search leads", "/search"], ["Leads by city", "/leads"], ["Pricing", "/pricing"], ["LeadVeed vs Apollo", "/compare/leadveed-vs-apollo"], ["vs Google Maps scraping", "/compare/leadveed-vs-google-maps-scraping"], ["Dashboard", "/dashboard"], ["Contact us", "/contact"]]} />
         <FooterCol title="Data" links={[["Data sources and licences", "/data-licensing"], ["Remove my data", "/remove-my-data"], ["Data quality score", "/data-licensing#quality"]]} />
         <FooterCol title="Legal" links={[["Privacy policy", "/privacy"], ["Terms of service", "/terms"], ["Refund policy", "/refunds"]]} />
       </div>

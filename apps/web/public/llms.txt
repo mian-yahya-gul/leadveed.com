@@ -16,3 +16,6 @@
 - [Data licensing](https://leadveed.com/data-licensing): data sources and licenses
 - [Remove my data](https://leadveed.com/remove-my-data): opt-out for businesses
 - [Contact](https://leadveed.com/contact)
+- [Leads by city and category](https://leadveed.com/leads): live counts, such as dentists in Lahore without a website
+- [LeadVeed vs Apollo.io](https://leadveed.com/compare/leadveed-vs-apollo)
+- [LeadVeed vs scraping Google Maps](https://leadveed.com/compare/leadveed-vs-google-maps-scraping)
