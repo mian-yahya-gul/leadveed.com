@@ -9,12 +9,9 @@ import { countryName, nf } from "@/lib/format";
 import { findCategory, findCity, searchQs, SEO_CATEGORIES, SEO_CITIES, type SeoCategory, type SeoCity } from "@/lib/seo-pages";
 import type { SearchResponse } from "@/lib/types";
 
-export const revalidate = 86400;
+// The API client reads request headers, so these pages render on each request.
+export const dynamic = "force-dynamic";
 type P = { params: Promise<{ category: string; city: string }> };
-
-export function generateStaticParams() {
-  return [];
-}
 
 async function load(c: SeoCategory, city: SeoCity) {
   const [all, noSite] = await Promise.all([
