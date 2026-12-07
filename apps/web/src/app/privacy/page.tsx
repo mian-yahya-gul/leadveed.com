@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy", description: "How L
 
 export default function Privacy() {
   return (
-    <LegalPage eyebrow="Legal" title="Privacy policy" updated="26 November 2026">
+    <LegalPage eyebrow="Legal" title="Privacy policy" updated="7 December 2026">
       <p>This policy explains what personal data LeadVeed handles, why, and the choices you have. It covers two groups of people: our customers, and people connected to the businesses listed in our database.</p>
 
       <h2>1. Business listings</h2>
@@ -30,13 +30,25 @@ export default function Privacy() {
       </ul>
       <p>We don&apos;t sell customer data, and we don&apos;t use advertising trackers.</p>
 
-      <h2>3. Retention</h2>
+      <h2 id="analytics">3. Analytics and cookies</h2>
+      <p>
+        We use Google Analytics 4 to understand which pages are useful and where people get stuck, but only if you choose &quot;Allow&quot; in the cookie notice. Until you do, Google Analytics isn&apos;t loaded at all.
+      </p>
+      <ul>
+        <li><b>What it records:</b> pages you visit, the device and browser you use, your approximate country and city (Google doesn&apos;t store your IP address), how you arrived, and a few product actions: signing up or signing in, running a search (the category and place, not your account), exporting leads (format and records used) and clicking through to checkout.</li>
+        <li><b>What it doesn&apos;t record:</b> your name, email address or the leads you export. We turn off Google signals and ad personalisation, and don&apos;t link analytics to advertising.</li>
+        <li><b>Cookies:</b> Google Analytics sets <code>_ga</code> and <code>_ga_*</code> cookies that last up to 2 years. Data is kept in Google Analytics for 14 months. Google acts as our processor (<a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google&apos;s privacy policy</a>).</li>
+        <li><b>Changing your mind:</b> use the &quot;Cookie settings&quot; link at the bottom of any page. Choosing &quot;No thanks&quot; stops Google Analytics and deletes its cookies.</li>
+        <li><b>Necessary cookies:</b> we also use cookies to keep you signed in and to protect the site (Cloudflare). These are needed for the site to work and don&apos;t need consent.</li>
+      </ul>
+
+      <h2>4. Retention</h2>
       <p>We keep account data while your account is open and delete it within 30 days of you closing it, except records we must keep for tax and accounting.</p>
 
-      <h2>4. Your rights</h2>
+      <h2>5. Your rights</h2>
       <p>Depending on where you live you may have the right to access, correct, delete or export your data, and to object to processing. Email <a href="mailto:privacy@leadveed.com">privacy@leadveed.com</a> and we&apos;ll reply within 30 days.</p>
 
-      <h2>5. Contact</h2>
+      <h2>6. Contact</h2>
       <p>LeadVeed · <a href="mailto:privacy@leadveed.com">privacy@leadveed.com</a></p>
     </LegalPage>
   );
