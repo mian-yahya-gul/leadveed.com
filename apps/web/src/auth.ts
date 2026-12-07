@@ -1,4 +1,5 @@
 import NextAuth from "next-auth";
+import { cookies } from "next/headers";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
@@ -34,8 +35,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/login", verifyRequest: "/login?sent=1" },
   trustHost: true,
   callbacks: {
-    jwt({ token, user }) {
-      if (user?.id) token.uid = user.id;
+    async jwt({ token, user, account, trigger }) {
+      if (user?.id) {
+        token.uid = user.id;
+        // Short-lived flag the browser reads once to report sign_up / login to Google Analytics
+        // (only sent if the visitor allowed analytics cookies). Holds no personal data.
+        if (trigger === "signUp" || trigger === "signIn") {
+          try {
+            (await cookies()).set("lv_auth_evt", `${trigger === "signUp" ? "sign_up" : "login"}:${account?.provider ?? "unknown"}`,
+              { path: "/", maxAge: 600, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+          } catch { /* cookies are read-only outside route handlers and server actions */ }
+        }
+      }
       return token;
     },
     session({ session, token }) {

@@ -6,6 +6,7 @@ import { Check, Download, ExternalLink, FolderPlus, Loader2, Lock, Unlock, X } f
 import { NoWebsiteTag, QualityBadge, Signals, SpeedPill } from "./LeadBits";
 import { flag, nf } from "@/lib/format";
 import type { Lead } from "@/lib/types";
+import { track } from "@/lib/analytics";
 
 interface Props {
   initial: Lead[];
@@ -265,6 +266,7 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
       a.download = r.headers.get("content-disposition")?.match(/filename="(.+)"/)?.[1] ?? `leadveed.${format}`;
       a.click();
       URL.revokeObjectURL(url);
+      track("export_leads", { format, records_charged: Number(r.headers.get("x-credits-charged") ?? 0), mode });
       onDone({ kind: "ok", text: `Downloaded. ${r.headers.get("x-credits-charged") ?? 0} records used, ${r.headers.get("x-credits-balance") ?? "?"} left this month.` });
       onClose();
     } finally { setWorking(false); }
