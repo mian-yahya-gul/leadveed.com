@@ -90,7 +90,7 @@ export function ApiKeys({ initial, mcpUrl, apiUrl }: { initial: Key[]; mcpUrl: s
             <li key={k.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
               <span className="min-w-0">
                 <span className="font-medium text-ink-900">{k.name}</span> <span className="font-mono text-xs text-ink-400">{k.prefix}…</span>
-                <span className="block text-xs text-ink-400">Created {new Date(k.created_at).toLocaleDateString("en-GB", { dateStyle: "medium" })} · {k.last_used_at ? `last used ${new Date(k.last_used_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}` : "never used"}</span>
+                <span className="block text-xs text-ink-400">Created {new Date(k.created_at).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" })} · {k.last_used_at ? `last used ${new Date(k.last_used_at).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" })}` : "never used"}</span>
               </span>
               <button onClick={() => remove(k.id)} className="btn-ghost btn-sm text-rose-600" aria-label={`Delete ${k.name}`}><Trash2 className="h-3.5 w-3.5" /> Delete</button>
             </li>
