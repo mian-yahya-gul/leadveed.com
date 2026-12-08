@@ -11,6 +11,21 @@ export function Footer() {
           <p className="mt-4 max-w-sm text-sm leading-6 text-ink-500">
             B2B leads built from open, licensed business data, merged, de-duplicated and scored so you spend time selling, not cleaning lists.
           </p>
+          <a
+            href="https://www.saashub.com/leadveed?utm_source=badge&utm_campaign=badge&utm_content=leadveed&badge_variant=neutral&badge_kind=approved"
+            target="_blank"
+            rel="noopener"
+            className="mt-5 inline-block"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://cdn-b.saashub.com/img/badges/approved-neutral.png?v=1"
+              alt="LeadVeed on SaaSHub"
+              width={150}
+              loading="lazy"
+              style={{ maxWidth: 150, height: "auto" }}
+            />
+          </a>
         </div>
         <FooterCol title="Product" links={[["Search leads", "/search"], ["Leads by city", "/leads"], ["Pricing", "/pricing"], ["LeadVeed vs Apollo", "/compare/leadveed-vs-apollo"], ["vs Google Maps scraping", "/compare/leadveed-vs-google-maps-scraping"], ["Dashboard", "/dashboard"], ["Contact us", "/contact"]]} />
         <FooterCol title="Data" links={[["Data sources and licences", "/data-licensing"], ["Remove my data", "/remove-my-data"], ["Data quality score", "/data-licensing#quality"]]} />
