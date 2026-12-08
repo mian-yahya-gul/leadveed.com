@@ -1,8 +1,9 @@
-const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+import { COUNTRY_NAMES } from "./countries";
 
+/** Same name on the server and in every browser (see countries.ts). */
 export function countryName(code: string | null | undefined): string {
   if (!code) return "";
-  try { return regionNames.of(code.toUpperCase()) ?? code; } catch { return code; }
+  return COUNTRY_NAMES[code.toUpperCase()] ?? code.toUpperCase();
 }
 
 export function flag(code: string | null | undefined): string {
