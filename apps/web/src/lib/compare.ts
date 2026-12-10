@@ -8,7 +8,7 @@ export const COMPARISONS: Comparison[] = [
   {
     slug: "leadveed-vs-apollo",
     them: "Apollo.io",
-    title: "LeadVeed vs Apollo.io: which is better for local business leads?",
+    title: "Apollo.io alternative for local business leads: LeadVeed vs Apollo",
     description: "Apollo.io is built for contacts at companies (names, job titles, work emails). LeadVeed is built for local businesses: phones, websites, no-website and slow-website filters, flat pricing from $5 a month.",
     answer: "Choose Apollo.io when you sell to people at mid-size and large companies and need names, job titles and work emails. Choose LeadVeed when you sell to local businesses such as clinics, restaurants, salons and shops, and want their phone numbers, websites, and filters for businesses with no website or a slow one.",
     rows: [
