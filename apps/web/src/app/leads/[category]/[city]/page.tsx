@@ -5,7 +5,8 @@ import { ArrowRight } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { api, safe } from "@/lib/api";
-import { countryName, nf } from "@/lib/format";
+import { countryName, humanize, nf } from "@/lib/format";
+import { contactRule, PITCH } from "@/lib/pitch";
 import { findCategory, findCity, searchQs, SEO_CATEGORIES, SEO_CITIES, type SeoCategory, type SeoCity } from "@/lib/seo-pages";
 import type { SearchResponse } from "@/lib/types";
 
@@ -47,6 +48,12 @@ export default async function LeadLanding({ params }: P) {
   const total = s?.matching ?? 0, without = noSite?.summary.matching ?? 0;
   const pct = total ? Math.round((without / total) * 100) : 0;
   const answer = `LeadVeed lists ${nf.format(total)} ${c.many.toLowerCase()} in ${city.name}, ${countryName(city.country)}. ${nf.format(without)} of them (${pct}%) have no website, and ${nf.format(s?.withPhone ?? 0)} have a phone number, which makes them ready prospects for web design, SEO and marketing services.`;
+  // Both from the no-website search, so these are counts of prospects, not of every business.
+  const phone = noSite?.summary.withPhone ?? 0, email = noSite?.summary.withEmail ?? 0;
+  const share = (n: number) => (without ? Math.round((n / without) * 100) : 0);
+  const socialOnly = Math.max((s?.withWebsite ?? 0) - (s?.realWebsite ?? 0), 0);
+  const types = (noSite?.facets.category_label ?? []).slice(0, 6);
+  const pitch = PITCH[c.slug];
   const faq: [string, string][] = [
     [`How many ${c.many.toLowerCase()} in ${city.name} have no website?`, `${nf.format(without)} out of ${nf.format(total)} (${pct}%), according to LeadVeed's latest data.`],
     [`How do I get a list of ${c.many.toLowerCase()} in ${city.name}?`, `Create a free LeadVeed account, open the search for ${c.many.toLowerCase()} in ${city.name}, and export the results. The free plan includes 100 records a month; Pro starts at $5 a month.`],
@@ -77,6 +84,38 @@ export default async function LeadLanding({ params }: P) {
             <div key={k as string} className="card p-4"><dt className="text-xs uppercase tracking-wider text-ink-500">{k}</dt><dd className="mt-1 text-2xl font-bold text-ink-950">{nf.format(v as number)}</dd></div>
           ))}
         </dl>
+
+        {without > 0 ? (
+          <section className="mt-10">
+            <h2 className="text-2xl font-bold text-ink-950">How you can reach them</h2>
+            <p className="mt-3 leading-7 text-ink-700">
+              Of the {nf.format(without)} {c.many.toLowerCase()} in {city.name} with no website, {nf.format(phone)} ({share(phone)}%) have a phone number and {nf.format(email)} ({share(email)}%) have an email address.
+              {" "}{phone >= email ? "Plan on calling or messaging first, and use email where you have it." : "Email reaches more of them than the phone does."}
+            </p>
+            {socialOnly > 0 ? (
+              <p className="mt-3 leading-7 text-ink-700">
+                Another {nf.format(socialOnly)} list only a social page or similar link instead of their own domain. They already want to be found online, so they are worth a second round.
+              </p>
+            ) : null}
+            {types.length > 1 ? (
+              <>
+                <h3 className="mt-6 font-semibold text-ink-900">Types of business without a website</h3>
+                <ul className="mt-2 divide-y divide-ink-100 text-sm">
+                  {types.map((t) => <li key={t.value} className="flex justify-between py-2"><span className="text-ink-700">{humanize(t.value)}</span><span className="font-medium text-ink-900">{nf.format(t.count)}</span></li>)}
+                </ul>
+              </>
+            ) : null}
+          </section>
+        ) : null}
+
+        <section className="mt-10">
+          <h2 className="text-2xl font-bold text-ink-950">How to pitch a {c.one} in {city.name}</h2>
+          <p className="mt-3 leading-7 text-ink-700">{pitch.need} Offer {pitch.offer}.</p>
+          <p className="mt-3 leading-7 text-ink-700">{contactRule(city.country)}</p>
+          <p className="mt-3 text-ink-700">
+            Read next: <Link href="/guides/cold-call-script-for-businesses-without-a-website" className="underline underline-offset-2">a cold call script</Link> or <Link href="/guides/how-to-find-web-design-clients" className="underline underline-offset-2">how to find web design clients</Link>.
+          </p>
+        </section>
 
         {noSite?.hits.length ? (
           <section className="mt-10">
