@@ -31,16 +31,28 @@ export const SEO_CATEGORIES = [
 ] as const;
 
 export const SEO_CITIES = [
-  { slug: "lahore", name: "Lahore", country: "PK" }, { slug: "karachi", name: "Karachi", country: "PK" },
-  { slug: "islamabad", name: "Islamabad", country: "PK" }, { slug: "dubai", name: "Dubai", country: "AE" },
-  { slug: "abu-dhabi", name: "Abu Dhabi", country: "AE" }, { slug: "riyadh", name: "Riyadh", country: "SA" },
-  { slug: "london", name: "London", country: "GB" }, { slug: "manchester", name: "Manchester", country: "GB" },
+  // Main markets first (US, UK, Canada, Australia, Europe); the order sets link order on hub pages.
   { slug: "new-york", name: "New York", country: "US" }, { slug: "los-angeles", name: "Los Angeles", country: "US" },
   { slug: "chicago", name: "Chicago", country: "US" }, { slug: "houston", name: "Houston", country: "US" },
-  { slug: "miami", name: "Miami", country: "US" }, { slug: "toronto", name: "Toronto", country: "CA" },
-  { slug: "sydney", name: "Sydney", country: "AU" }, { slug: "melbourne", name: "Melbourne", country: "AU" },
-  { slug: "mumbai", name: "Mumbai", country: "IN" }, { slug: "delhi", name: "Delhi", country: "IN" },
-  { slug: "singapore", name: "Singapore", country: "SG" }, { slug: "berlin", name: "Berlin", country: "DE" },
+  { slug: "miami", name: "Miami", country: "US" }, { slug: "dallas", name: "Dallas", country: "US" },
+  { slug: "phoenix", name: "Phoenix", country: "US" }, { slug: "philadelphia", name: "Philadelphia", country: "US" },
+  { slug: "san-diego", name: "San Diego", country: "US" }, { slug: "san-francisco", name: "San Francisco", country: "US" },
+  { slug: "austin", name: "Austin", country: "US" }, { slug: "atlanta", name: "Atlanta", country: "US" },
+  { slug: "boston", name: "Boston", country: "US" }, { slug: "seattle", name: "Seattle", country: "US" },
+  { slug: "denver", name: "Denver", country: "US" }, { slug: "las-vegas", name: "Las Vegas", country: "US" },
+  { slug: "london", name: "London", country: "GB" }, { slug: "manchester", name: "Manchester", country: "GB" },
+  { slug: "birmingham", name: "Birmingham", country: "GB" }, { slug: "glasgow", name: "Glasgow", country: "GB" },
+  { slug: "toronto", name: "Toronto", country: "CA" }, { slug: "vancouver", name: "Vancouver", country: "CA" },
+  { slug: "calgary", name: "Calgary", country: "CA" }, { slug: "sydney", name: "Sydney", country: "AU" },
+  { slug: "melbourne", name: "Melbourne", country: "AU" }, { slug: "brisbane", name: "Brisbane", country: "AU" },
+  { slug: "perth", name: "Perth", country: "AU" }, { slug: "auckland", name: "Auckland", country: "NZ" },
+  { slug: "dublin", name: "Dublin", country: "IE" }, { slug: "berlin", name: "Berlin", country: "DE" },
+  { slug: "paris", name: "Paris", country: "FR" }, { slug: "amsterdam", name: "Amsterdam", country: "NL" },
+  { slug: "madrid", name: "Madrid", country: "ES" }, { slug: "dubai", name: "Dubai", country: "AE" },
+  { slug: "abu-dhabi", name: "Abu Dhabi", country: "AE" }, { slug: "riyadh", name: "Riyadh", country: "SA" },
+  { slug: "singapore", name: "Singapore", country: "SG" }, { slug: "mumbai", name: "Mumbai", country: "IN" },
+  { slug: "delhi", name: "Delhi", country: "IN" }, { slug: "lahore", name: "Lahore", country: "PK" },
+  { slug: "karachi", name: "Karachi", country: "PK" }, { slug: "islamabad", name: "Islamabad", country: "PK" },
 ] as const;
 
 export type SeoCategory = (typeof SEO_CATEGORIES)[number];

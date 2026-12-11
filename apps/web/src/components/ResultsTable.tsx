@@ -308,7 +308,7 @@ function ExportDialog({ query, found, selected, allowQuery, onClose, onDone }: {
           </div>
           {format === "html" && (
             <div className="mt-3 space-y-2">
-              <input className="input" placeholder="Page title, e.g. Dentists in Lahore with slow websites" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+              <input className="input" placeholder="Page title, e.g. Dentists in Chicago with slow websites" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
               <p className="text-xs leading-5 text-ink-500">One web page with the leads inside it, searchable and printable. Send it to a client or put it on any host; it needs nothing else to work. Paid plans show your agency's name (<Link href="/account#branding" className="font-semibold text-brand-700">set it up</Link>).</p>
             </div>
           )}

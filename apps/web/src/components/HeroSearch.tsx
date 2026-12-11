@@ -5,9 +5,9 @@ import { MapPin, Search, Briefcase } from "lucide-react";
 import { Autocomplete } from "./Autocomplete";
 
 const QUICK = [
-  { label: "Dental clinics in Lahore", qs: "category=dental_clinic&city=Lahore&country=PK" },
-  { label: "Restaurants with no website in Dubai", qs: "group=food_and_drink&city=Dubai&country=AE&has_website=false" },
-  { label: "Real estate agents in Dubai", qs: "category=real_estate_agent&city=Dubai&country=AE" },
+  { label: "Dentists in New York", qs: "category=dentist&city=New York&country=US" },
+  { label: "Restaurants with no website in London", qs: "group=food_and_drink&city=London&country=GB&has_website=false" },
+  { label: "Real estate agents in Toronto", qs: "category=real_estate_agent&city=Toronto&country=CA" },
   { label: "Gyms in Austin", qs: "category=gym&city=Austin&country=US" },
 ];
 
@@ -39,7 +39,7 @@ export function HeroSearch() {
           icon={<Briefcase className="h-4 w-4" />} className="flex-1"
           inputClassName="w-full rounded-xl border-0 bg-transparent px-3.5 py-3.5 text-[15px] text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-0" />
         <div className="hidden h-8 w-px bg-ink-100 md:block" />
-        <Autocomplete field="city" value={where} placeholder="City, e.g. Karachi, Dubai, Riyadh"
+        <Autocomplete field="city" value={where} placeholder="City, e.g. Chicago, London, Sydney"
           onChange={(v) => { setWhere(v); setCity(null); }}
           onPick={(s) => { setWhere(s.value); setCity({ city: s.value, country: s.country }); }}
           icon={<MapPin className="h-4 w-4" />} className="flex-1"
