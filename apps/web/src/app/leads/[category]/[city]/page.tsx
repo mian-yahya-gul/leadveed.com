@@ -65,7 +65,8 @@ export default async function LeadLanding({ params }: P) {
     "@graph": [
       { "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "Leads", item: "https://leadveed.com/leads" },
-        { "@type": "ListItem", position: 2, name: `${leadTerm(c)} in ${city.name}` },
+        { "@type": "ListItem", position: 2, name: leadTerm(c), item: `https://leadveed.com/leads/${c.slug}` },
+        { "@type": "ListItem", position: 3, name: `${leadTerm(c)} in ${city.name}` },
       ] },
       { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ],
@@ -76,7 +77,7 @@ export default async function LeadLanding({ params }: P) {
       <Header />
       <main className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
-        <nav className="text-sm text-ink-500"><Link href="/leads" className="hover:text-ink-900">Leads</Link> / {leadTerm(c)} in {city.name}</nav>
+        <nav className="text-sm text-ink-500"><Link href="/leads" className="hover:text-ink-900">Leads</Link> / <Link href={`/leads/${c.slug}`} className="hover:text-ink-900">{leadTerm(c)}</Link> / {city.name}</nav>
         <h1 className="mt-3 text-4xl font-extrabold text-ink-950">{leadTerm(c)} in {city.name}: {c.many.toLowerCase()} without a website</h1>
         <p className="mt-4 text-lg leading-8 text-ink-700">{answer}</p>
 

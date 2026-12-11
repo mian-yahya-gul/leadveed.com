@@ -33,6 +33,9 @@ export type SeoCity = (typeof SEO_CITIES)[number];
 /** Buyer-intent name for a page, like "Dentist leads". */
 export const leadTerm = (c: SeoCategory) => `${c.one[0].toUpperCase()}${c.one.slice(1)} leads`;
 
+/** Title of a category's worldwide list page, like "Dentist email list and leads database". */
+export const listTitle = (c: SeoCategory) => `${c.one[0].toUpperCase()}${c.one.slice(1)} email list and leads database`;
+
 export const findCategory = (s: string) => SEO_CATEGORIES.find((c) => c.slug === s);
 export const findCity = (s: string) => SEO_CITIES.find((c) => c.slug === s);
 
