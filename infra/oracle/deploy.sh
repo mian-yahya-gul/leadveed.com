@@ -14,3 +14,5 @@ cp infra/oracle/systemd/*.service infra/oracle/systemd/*.timer /etc/systemd/syst
 systemctl daemon-reload
 systemctl restart leadveed-api leadveed-web
 sleep 2 && curl -fsS http://127.0.0.1:4000/health && echo " deployed $(git rev-parse --short HEAD)"
+# Ping search engines about new and changed pages; never fail the deploy over it.
+(sleep 20; ./infra/oracle/indexnow.sh) || true

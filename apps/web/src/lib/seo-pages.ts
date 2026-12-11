@@ -12,6 +12,22 @@ export const SEO_CATEGORIES = [
   { slug: "cafes", key: "cafe", one: "cafe", many: "Cafes" },
   { slug: "accountants", key: "accountant", one: "accountant", many: "Accountants" },
   { slug: "contractors", key: "contractor", one: "contractor", many: "Contractors" },
+  { slug: "lawyers", key: "attorney_or_law_firm", one: "lawyer", many: "Lawyers" },
+  { slug: "plumbers", key: "plumbing", one: "plumber", many: "Plumbers" },
+  { slug: "roofers", key: "roofing", one: "roofer", many: "Roofers" },
+  { slug: "hvac-contractors", key: "hvac_service", one: "HVAC contractor", many: "HVAC contractors" },
+  { slug: "chiropractors", key: "chiropractic", one: "chiropractor", many: "Chiropractors" },
+  { slug: "doctors", key: "doctors_office", one: "doctor", many: "Doctors' offices" },
+  { slug: "insurance-agents", key: "insurance_agency", one: "insurance agent", many: "Insurance agents" },
+  { slug: "car-dealers", key: "auto_dealer", one: "car dealer", many: "Car dealers" },
+  { slug: "landscapers", key: "landscaping", one: "landscaper", many: "Landscapers" },
+  { slug: "cleaning-services", key: "cleaning_service", one: "cleaning service", many: "Cleaning services" },
+  { slug: "veterinarians", key: "veterinarian", one: "veterinarian", many: "Veterinarians" },
+  { slug: "spas", key: "spa", one: "spa", many: "Spas" },
+  { slug: "photographers", key: "photography_service", one: "photographer", many: "Photographers" },
+  { slug: "pharmacies", key: "pharmacy", one: "pharmacy", many: "Pharmacies" },
+  { slug: "interior-designers", key: "interior_design", one: "interior designer", many: "Interior designers" },
+  { slug: "travel-agents", key: "travel_agent", one: "travel agent", many: "Travel agents" },
 ] as const;
 
 export const SEO_CITIES = [

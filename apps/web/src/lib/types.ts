@@ -48,7 +48,7 @@ export interface SearchResponse {
 export interface Stats {
   leads: number;
   countries: number;
-  byCountry: { country: string; n: number }[];
+  byCountry: { country: string; n: number; website?: number; phone?: number; email?: number }[];
   lastImport: { release: string; finished_at: string } | null;
   shares: { website: number; phone: number; email: number };
   avgQuality: number;
