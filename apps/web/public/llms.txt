@@ -27,6 +27,7 @@
 - [LeadVeed vs Apollo.io](https://leadveed.com/compare/leadveed-vs-apollo)
 - [LeadVeed vs scraping Google Maps](https://leadveed.com/compare/leadveed-vs-google-maps-scraping)
 - [Frontage Leads alternative](https://leadveed.com/compare/frontage-leads-alternative)
+- [MCP server for AI assistants](https://leadveed.com/mcp): remote MCP server at https://api.leadveed.com/mcp (Bearer API key) to search and export leads from Claude, Cursor or VS Code. Registry name com.leadveed/leads.
 - [D7 Lead Finder alternative](https://leadveed.com/compare/d7-lead-finder-alternative)
 - [Outscraper alternative](https://leadveed.com/compare/outscraper-alternative)
 - Email lists and lead databases by business type: [dentists](https://leadveed.com/leads/dentists), [restaurants](https://leadveed.com/leads/restaurants), [beauty salons](https://leadveed.com/leads/beauty-salons), [gyms](https://leadveed.com/leads/gyms), [real estate agents](https://leadveed.com/leads/real-estate-agents), [contractors](https://leadveed.com/leads/contractors), [lawyers](https://leadveed.com/leads/lawyers), [plumbers](https://leadveed.com/leads/plumbers), [roofers](https://leadveed.com/leads/roofers) and more at https://leadveed.com/leads
