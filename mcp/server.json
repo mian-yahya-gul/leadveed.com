@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.leadveed/leads",
+  "title": "LeadVeed: B2B lead lists of 80M local businesses",
+  "description": "Search and export B2B leads from 80M local businesses in 256 countries, with phones and emails.",
+  "version": "1.0.0",
+  "websiteUrl": "https://leadveed.com/mcp",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.leadveed.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer followed by your LeadVeed API key (create one free at https://leadveed.com/account)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
