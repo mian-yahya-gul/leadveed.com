@@ -5,7 +5,10 @@ APP=/srv/leadveed
 cd $APP/app
 sudo -u leadveed git pull --ff-only
 set -a; source /etc/leadveed/leadveed.env; set +a
-sudo -u leadveed psql "$DATABASE_URL" -q -f db/schema.sql
+# Schema changes need a brief exclusive lock on busy tables. Never queue behind a long query, because every visitor's
+# search would then queue behind us. A statement that can't get its lock in 5 s is skipped (psql carries on, as it
+# always has on errors here); the schema file is idempotent, so the next deploy applies it.
+sudo -u leadveed env PGOPTIONS="-c lock_timeout=5s" psql "$DATABASE_URL" -q -f db/schema.sql
 sudo -u leadveed npm ci --workspace apps/api --workspace apps/web --include-workspace-root
 sudo -u leadveed npm run build -w apps/api
 sudo -u leadveed bash -c "set -a; source /etc/leadveed/web.env; set +a; npm run build -w apps/web"
