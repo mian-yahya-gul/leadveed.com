@@ -27,7 +27,7 @@ export function BrandingForm({ initial, enabled }: { initial: Brand; enabled: bo
       {field("phone", "Phone", "+92 300 1234567", 40)}
       <label className="block sm:col-span-2">
         <span className="label">Note for your client (optional)</span>
-        <textarea className="input min-h-[80px]" maxLength={400} value={b.note ?? ""} placeholder="e.g. 120 dental clinics in Lahore whose websites load slowly on phones."
+        <textarea className="input min-h-[80px]" maxLength={400} value={b.note ?? ""} placeholder="e.g. 120 dental clinics in Chicago whose websites load slowly on phones."
           onChange={(e) => { setB({ ...b, note: e.target.value }); setState("idle"); }} />
       </label>
       <label className="flex items-center gap-3">

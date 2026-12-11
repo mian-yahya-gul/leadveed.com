@@ -25,7 +25,7 @@ export function RemovalForm({ lead }: { lead?: string }) {
       <div><label className="label" htmlFor="placeUrl">LeadVeed page of the listing</label>
         <input id="placeUrl" name="placeUrl" className="input" placeholder="https://leadveed.com/lead/lv_…" defaultValue={lead ? `https://leadveed.com/lead/${lead}` : ""} /></div>
       <div><label className="label" htmlFor="businessName">Or the business name and city</label>
-        <input id="businessName" name="businessName" className="input" placeholder="e.g. Al Noor Dental Clinic, Karachi" /></div>
+        <input id="businessName" name="businessName" className="input" placeholder="e.g. Bright Smile Dental, Chicago" /></div>
       <div><label className="label" htmlFor="email">Your email</label>
         <input id="email" name="email" type="email" required className="input" placeholder="you@business.com" /></div>
       <div><label className="label" htmlFor="message">Anything else? (optional)</label>

@@ -39,9 +39,10 @@ export function isCheckout(id: string): id is CheckoutId {
 /** Rough display conversions; billing is always in USD. Update now and then. */
 export const CURRENCIES = {
   USD: { symbol: "$", rate: 1 },
-  PKR: { symbol: "Rs ", rate: 280 },
-  AED: { symbol: "AED ", rate: 3.67 },
-  SAR: { symbol: "SAR ", rate: 3.75 },
+  EUR: { symbol: "€", rate: 0.92 },
   GBP: { symbol: "£", rate: 0.79 },
+  CAD: { symbol: "CA$", rate: 1.38 },
+  AUD: { symbol: "A$", rate: 1.52 },
+  AED: { symbol: "AED ", rate: 3.67 },
 } as const;
 export type Currency = keyof typeof CURRENCIES;

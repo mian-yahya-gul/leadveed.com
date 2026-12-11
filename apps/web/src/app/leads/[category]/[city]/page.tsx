@@ -71,7 +71,8 @@ export default async function LeadLanding({ params }: P) {
       { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ],
   };
-  const others = SEO_CITIES.filter((x) => x.slug !== city.slug).slice(0, 12);
+  // Same-country cities first, then the main markets.
+  const others = [...SEO_CITIES.filter((x) => x.slug !== city.slug && x.country === city.country), ...SEO_CITIES.filter((x) => x.country !== city.country)].slice(0, 12);
   return (
     <>
       <Header />

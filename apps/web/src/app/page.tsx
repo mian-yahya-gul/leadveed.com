@@ -119,7 +119,7 @@ export default async function Home() {
           <Feature icon={Globe2} title="Find businesses with no website" text="The fastest-closing prospects for web designers and agencies. One click filters to businesses with a phone but no site." />
           <Feature icon={Gauge} title="Website speed built in" text="Google PageSpeed scores on lead websites. Pitch a redesign with the number already in hand: ‘your site scores 23 on mobile’." />
           <Feature icon={Repeat} title="Pay once per lead, forever" text="Unlock a lead once and it's yours. Re-export it, add it to lists, download it again next month, never charged twice." />
-          <Feature icon={MapPinned} title="Strong in Pakistan and the Gulf" text="Native coverage of Karachi, Lahore, Islamabad, Dubai, Abu Dhabi, Riyadh, Doha and more, with city names cleaned up across scripts." />
+          <Feature icon={MapPinned} title="US, UK, Europe and beyond" text="Deep coverage of the United States, the UK, Canada, Australia and Europe, plus 250 other countries, with city names cleaned up across spellings and scripts." />
         </div>
       </section>
 
@@ -284,7 +284,7 @@ const FAQ: [string, string][] = [
   ["What counts as one record?", "One record unlocks one business: every phone number, website, email and social profile we have for it. Once unlocked it stays unlocked for your account, so exporting it again is free."],
   ["Do you have emails for every business?", "Not yet. Emails come from the source data today, and you can filter for leads that have one. Finding emails from businesses' own websites is next on our roadmap."],
   ["I own a business and want it removed.", "Use the ‘Remove my data’ page. Once you confirm by email we delete the listing and keep it out of future imports."],
-  ["Can I pay in PKR or AED?", "Billing is in US dollars through our payment partner, which accepts cards from Pakistan, the UAE and most other countries. The pricing page can show approximate prices in your currency."],
+  ["Can I pay in euros, pounds or other currencies?", "Billing is in US dollars through our payment partner, which accepts cards from the US, UK, EU, Canada, Australia and most other countries; your bank converts the amount. The pricing page can show approximate prices in euros, pounds and other currencies."],
 ];
 
 function Stat({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {

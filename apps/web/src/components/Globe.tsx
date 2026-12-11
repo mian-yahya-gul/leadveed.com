@@ -24,7 +24,7 @@ export function Globe({ counts, className = "" }: { counts: Record<string, numbe
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Animating thousands of dots costs real CPU on phones, so small screens get one still frame.
     const animate = !still && window.matchMedia("(min-width: 1024px)").matches;
-    let rot = -62 * RAD; // start with Pakistan and the Gulf facing us
+    let rot = 35 * RAD; // start with North America and Europe facing us
     let box = { width: 0, height: 0 };
     let lastFrame = 0;
     let last = performance.now();

@@ -21,9 +21,9 @@
 - [Data licensing](https://leadveed.com/data-licensing): data sources and licenses
 - [Remove my data](https://leadveed.com/remove-my-data): opt-out for businesses
 - [Contact](https://leadveed.com/contact)
-- [Leads by city and category](https://leadveed.com/leads): live counts, such as dentists in Lahore without a website
+- [Leads by city and category](https://leadveed.com/leads): live counts, such as dentist leads in New York or London without a website
 - [Guides](https://leadveed.com/guides): how to find web design and SEO clients, build a cold email list, buy a B2B lead list, free B2B lead databases, and a cold call script
-- [Business databases by country](https://leadveed.com/business-database): business counts with phone, website and email shares for each country, such as [Pakistan](https://leadveed.com/business-database/pakistan) and [United States](https://leadveed.com/business-database/united-states)
+- [Business databases by country](https://leadveed.com/business-database): business counts with phone, website and email shares for each country, such as [United States](https://leadveed.com/business-database/united-states), [United Kingdom](https://leadveed.com/business-database/united-kingdom) and [Germany](https://leadveed.com/business-database/germany)
 - [LeadVeed vs Apollo.io](https://leadveed.com/compare/leadveed-vs-apollo)
 - [LeadVeed vs scraping Google Maps](https://leadveed.com/compare/leadveed-vs-google-maps-scraping)
 - [Frontage Leads alternative](https://leadveed.com/compare/frontage-leads-alternative)
