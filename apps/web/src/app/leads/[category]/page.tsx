@@ -1,3 +1,5 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,18 +16,48 @@ import type { SearchResponse } from "@/lib/types";
 export const dynamic = "force-dynamic";
 type P = { params: Promise<{ category: string }> };
 
-/** The worldwide search scans the whole table (several seconds), so keep each answer for a day. */
-const CACHE = new Map<string, { at: number; data: SearchResponse }>();
+/**
+ * The worldwide search scans the whole table and can take a minute, too slow for a visitor or Googlebot.
+ * So answers are kept in memory and in a file that survives restarts, served even when old, and refreshed
+ * in the background once a day. Only the very first visit to a category ever waits for the search.
+ */
+type Entry = { at: number; data: SearchResponse };
+// .next/cache survives rebuilds and restarts (the service has a private /tmp that is wiped on restart).
+const FILE = join(process.cwd(), ".next", "cache", "leadveed-category-counts.json");
 const DAY = 24 * 60 * 60 * 1000;
+let cache: Record<string, Entry> | null = null;
+const inflight = new Map<string, Promise<SearchResponse | null>>();
 /** The API counts at most this many matches for a worldwide search. */
 const CAP = 100_000;
 
+async function store() {
+  if (!cache) {
+    try { cache = JSON.parse(await readFile(FILE, "utf8")) as Record<string, Entry>; } catch { cache = {}; }
+  }
+  return cache;
+}
+
+function refresh(c: SeoCategory) {
+  let p = inflight.get(c.key);
+  if (!p) {
+    p = safe(api<SearchResponse>(`/v1/search?category=${c.key}&per_page=1`, { userId: null })).then(async (data) => {
+      if (data) {
+        const all = await store();
+        all[c.key] = { at: Date.now(), data };
+        await writeFile(FILE, JSON.stringify(all)).catch(() => {});
+      }
+      return data;
+    }).finally(() => inflight.delete(c.key));
+    inflight.set(c.key, p);
+  }
+  return p;
+}
+
 async function load(c: SeoCategory) {
-  const hit = CACHE.get(c.key);
-  if (hit && Date.now() - hit.at < DAY) return hit.data;
-  const data = await safe(api<SearchResponse>(`/v1/search?category=${c.key}&per_page=1`, { userId: null }));
-  if (data) CACHE.set(c.key, { at: Date.now(), data });
-  return data;
+  const hit = (await store())[c.key];
+  if (!hit) return refresh(c);
+  if (Date.now() - hit.at > DAY) void refresh(c);
+  return hit.data;
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
