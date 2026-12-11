@@ -19,12 +19,13 @@ type P = { params: Promise<{ category: string }> };
 /**
  * The worldwide search scans the whole table and can take a minute, too slow for a visitor or Googlebot.
  * So answers are kept in memory and in a file that survives restarts, served even when old, and refreshed
- * in the background once a day. Only the very first visit to a category ever waits for the search.
+ * in the background once a week. Only the very first visit to a category ever waits for the search.
  */
 type Entry = { at: number; data: SearchResponse };
 // .next/cache survives rebuilds and restarts (the service has a private /tmp that is wiped on restart).
 const FILE = join(process.cwd(), ".next", "cache", "leadveed-category-counts.json");
-const DAY = 24 * 60 * 60 * 1000;
+// Counts only change with the monthly data release, and each refresh ties up the search engine for a while.
+const REFRESH = 7 * 24 * 60 * 60 * 1000;
 let cache: Record<string, Entry> | null = null;
 const inflight = new Map<string, Promise<SearchResponse | null>>();
 /** The API counts at most this many matches for a worldwide search. */
@@ -56,7 +57,7 @@ function refresh(c: SeoCategory) {
 async function load(c: SeoCategory) {
   const hit = (await store())[c.key];
   if (!hit) return refresh(c);
-  if (Date.now() - hit.at > DAY) void refresh(c);
+  if (Date.now() - hit.at > REFRESH) void refresh(c);
   return hit.data;
 }
 
