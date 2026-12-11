@@ -10,9 +10,9 @@ const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["lat
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "LeadVeed — B2B leads with phone, website and quality scores", template: "%s · LeadVeed" },
+  title: { default: "LeadVeed: B2B lead lists and local business database", template: "%s · LeadVeed" },
   description:
-    "Find local businesses by category and city, see which ones have no website or a slow one, and export verified-source leads with phone numbers, websites and quality scores.",
+    "B2B lead database for agencies and sales teams. Build lead lists of 80M local businesses by category and city, with phones and quality scores. 100 free/month.",
   keywords: ["B2B leads", "local business leads", "lead generation", "business database", "leads without website", "phone number leads", "Google Maps alternative leads"],
   openGraph: { siteName: "LeadVeed", type: "website", url: "/" },
   verification: { other: { "msvalidate.01": "8CDA8512E9CA7077E54AC8E521CD3E83" } },

@@ -21,7 +21,7 @@ export default function LeadsHub() {
           <section key={c.slug} className="mt-10">
             <h2 className="text-xl font-bold text-ink-950">{c.many}</h2>
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              {SEO_CITIES.map((city) => <Link key={city.slug} href={`/leads/${c.slug}/${city.slug}`} className="rounded-full border border-ink-200 px-3 py-1 text-ink-700 hover:bg-ink-50">{c.many} in {city.name}</Link>)}
+              {SEO_CITIES.map((city) => <Link key={city.slug} href={`/leads/${c.slug}/${city.slug}`} className="rounded-full border border-ink-200 px-3 py-1 text-ink-700 hover:bg-ink-50">{c.one} leads in {city.name}</Link>)}
             </div>
           </section>
         ))}

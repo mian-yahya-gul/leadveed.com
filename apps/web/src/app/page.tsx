@@ -45,7 +45,7 @@ export default async function Home() {
               <span className="bg-gradient-to-r from-signal-300 via-signal-400 to-brand-300 bg-clip-text text-transparent">what you sell.</span>
             </h1>
             <p className="mt-6 max-w-xl animate-fade-up text-lg leading-8 text-ink-300 [animation-delay:120ms]">
-              {leads > 0 ? `${compact(leads)} local businesses` : "Millions of local businesses"} in {stats?.countries ? nf.format(stats.countries) : "200+"} countries, with phones, websites and a quality score on every one.
+              A B2B lead database for agencies and sales teams: {leads > 0 ? `${compact(leads)} local businesses` : "millions of local businesses"} in {stats?.countries ? nf.format(stats.countries) : "200+"} countries, with phones, websites and a quality score on every one.
               Spot the ones with no website or a slow one, and export a clean list in seconds.
             </p>
             <div className="mt-9 animate-fade-up text-left [animation-delay:180ms]">
