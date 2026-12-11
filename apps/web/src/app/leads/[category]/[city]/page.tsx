@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return {
     // Lead with "leads" / "lead list": buyer terms. "Dentists in Lahore" alone pulls people looking for a dentist.
     title: `${leadTerm(c)} in ${city.name}: ${nf.format(without)} with no website`,
-    description: `Buy or export a ${c.one} lead list for ${city.name}, ${countryName(city.country)}: ${nf.format(total)} businesses, ${nf.format(without)} with no website, with phone numbers and addresses. For agencies and sales teams. 100 free leads a month.`,
+    description: `${leadTerm(c)} list for ${city.name}, ${countryName(city.country)}: ${nf.format(total)} businesses, ${nf.format(without)} with no website, with phones and addresses. For agencies and sales teams.`,
     alternates: { canonical: `/leads/${c.slug}/${city.slug}` },
     robots: total < 10 ? { index: false, follow: true } : undefined,
   };
