@@ -180,7 +180,7 @@ export async function leadRoutes(app: FastifyInstance) {
     const sum = (k: "w" | "p" | "e") => countries.reduce((a, c) => a + c[k], 0) / total;
     const body = {
       leads: countries.reduce((a, c) => a + c.n, 0), countries: countries.length,
-      byCountry: countries.map((c) => ({ country: c.country, n: c.n })),
+      byCountry: countries.map((c) => ({ country: c.country, n: c.n, website: c.w, phone: c.p, email: c.e })),
       lastImport: imp ?? null,
       shares: { website: sum("w"), phone: sum("p"), email: sum("e") },
       avgQuality: Math.round(countries.reduce((a, c) => a + c.avg_quality * c.n, 0) / total),

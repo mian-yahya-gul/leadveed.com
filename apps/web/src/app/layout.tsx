@@ -25,7 +25,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: "LeadVeed", url: SITE_URL, logo: `${SITE_URL}/icon.svg`,
-      email: "hello@leadveed.com", contactPoint: { "@type": "ContactPoint", email: "hello@leadveed.com", contactType: "customer support" } },
+      email: "hello@leadveed.com", sameAs: ["https://www.saashub.com/leadveed"], contactPoint: { "@type": "ContactPoint", email: "hello@leadveed.com", contactType: "customer support" } },
     { "@type": "WebSite", "@id": `${SITE_URL}/#site`, name: "LeadVeed", url: SITE_URL, publisher: { "@id": `${SITE_URL}/#org` } },
     { "@type": "SoftwareApplication", name: "LeadVeed", applicationCategory: "BusinessApplication", operatingSystem: "Web", url: SITE_URL,
       description: "B2B lead database of 80 million local businesses in 256 countries. Search by category and city, filter businesses with no website or a slow one, and export leads with phone numbers, websites and quality scores.",

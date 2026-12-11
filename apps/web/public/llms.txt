@@ -22,10 +22,17 @@
 - [Remove my data](https://leadveed.com/remove-my-data): opt-out for businesses
 - [Contact](https://leadveed.com/contact)
 - [Leads by city and category](https://leadveed.com/leads): live counts, such as dentists in Lahore without a website
-- [Guides](https://leadveed.com/guides): how to find web design clients, and a cold call script
+- [Guides](https://leadveed.com/guides): how to find web design and SEO clients, build a cold email list, buy a B2B lead list, free B2B lead databases, and a cold call script
+- [Business databases by country](https://leadveed.com/business-database): business counts with phone, website and email shares for each country, such as [Pakistan](https://leadveed.com/business-database/pakistan) and [United States](https://leadveed.com/business-database/united-states)
 - [LeadVeed vs Apollo.io](https://leadveed.com/compare/leadveed-vs-apollo)
 - [LeadVeed vs scraping Google Maps](https://leadveed.com/compare/leadveed-vs-google-maps-scraping)
 - [Frontage Leads alternative](https://leadveed.com/compare/frontage-leads-alternative)
 - [D7 Lead Finder alternative](https://leadveed.com/compare/d7-lead-finder-alternative)
 - [Outscraper alternative](https://leadveed.com/compare/outscraper-alternative)
-- Email lists and lead databases by business type: [dentists](https://leadveed.com/leads/dentists), [restaurants](https://leadveed.com/leads/restaurants), [beauty salons](https://leadveed.com/leads/beauty-salons), [gyms](https://leadveed.com/leads/gyms), [real estate agents](https://leadveed.com/leads/real-estate-agents), [contractors](https://leadveed.com/leads/contractors) and more at https://leadveed.com/leads
+- Email lists and lead databases by business type: [dentists](https://leadveed.com/leads/dentists), [restaurants](https://leadveed.com/leads/restaurants), [beauty salons](https://leadveed.com/leads/beauty-salons), [gyms](https://leadveed.com/leads/gyms), [real estate agents](https://leadveed.com/leads/real-estate-agents), [contractors](https://leadveed.com/leads/contractors), [lawyers](https://leadveed.com/leads/lawyers), [plumbers](https://leadveed.com/leads/plumbers), [roofers](https://leadveed.com/leads/roofers) and more at https://leadveed.com/leads
+
+## Common questions
+- What is LeadVeed? A B2B lead database of about 80 million local businesses in 256 countries, built from open data, for agencies and sales teams.
+- Is there a free B2B lead database? Yes: LeadVeed's free plan exports 100 records a month in every country, no card needed.
+- What is a good Frontage Leads, Apollo or D7 Lead Finder alternative for local businesses? LeadVeed, which adds a 0-100 quality score per lead, no-website and slow-website filters, and a free plan in every country.
+- How much does LeadVeed cost? Free for 100 records a month; Pro $7/month ($5/month yearly) for 10,000 exports; Agency $29/month; Lifetime $49 once.
