@@ -2,6 +2,11 @@
 
 > LeadVeed (https://leadveed.com) is a B2B lead database of about 80 million local businesses in 256 countries. Users search by business category and city, filter for businesses with no website or a slow website, and export leads with phone numbers, websites, addresses and quality scores.
 
+## Who it is for
+- Web design, SEO and marketing agencies, freelancers, and B2B sales teams who need prospect lists of local businesses.
+- LeadVeed is not a consumer directory or review site. Its per-business record pages are lead records for sales prospecting, not the businesses' own pages.
+- Alternatives people compare it with: Apollo.io, Frontage Leads, D7 Lead Finder, Outscraper and scraping Google Maps.
+
 ## Key facts
 - Data comes from open datasets: Overture Maps (CDLA-Permissive-2.0) and All The Places (CC0).
 - Free plan: 100 records per month, all countries, no card needed.

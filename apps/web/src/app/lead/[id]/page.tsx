@@ -23,13 +23,16 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const d = await load((await params).id).catch(() => null);
-  if (!d) return { title: "Lead not found" };
+  if (!d) return { title: "Lead not found", robots: { index: false, follow: true } };
   const l = d.lead;
   const where = [l.address.city, countryName(l.address.country)].filter(Boolean).join(", ");
   return {
     alternates: { canonical: `/lead/${(await params).id}` },
-    title: `${l.name}${l.categoryLabel ? ` · ${l.categoryLabel}` : ""}${where ? ` in ${where}` : ""}`,
-    description: `${l.name} is a ${l.categoryLabel?.toLowerCase() ?? "business"}${where ? ` in ${where}` : ""}. See phone, website, address and a data quality score of ${l.quality.score}/100 on LeadVeed.`,
+    // Single-business pages attract people looking up that one shop, not buyers of lead lists, and Google can
+    // mistake them for the business's own page. Keep them out of search; links still pass on to /leads pages.
+    robots: { index: false, follow: true },
+    title: `${l.name}: lead record${where ? ` (${where})` : ""}`,
+    description: `B2B lead record for ${l.name}, a ${l.categoryLabel?.toLowerCase() ?? "business"}${where ? ` in ${where}` : ""}, with a data quality score of ${l.quality.score}/100. LeadVeed is a lead database for agencies and sales teams, not this business's website.`,
   };
 }
 
@@ -51,16 +54,10 @@ export default async function LeadPage({ params }: P) {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${[l.address.street, l.address.city].filter(Boolean).join(" ")}`)}`;
   const signedIn = !!session?.user;
   const address = [l.address.street, l.address.city, l.address.region, l.address.postcode, countryName(l.address.country)].filter(Boolean).join(", ");
-  const ld = {
-    "@context": "https://schema.org", "@type": "LocalBusiness", name: l.name,
-    address: { "@type": "PostalAddress", streetAddress: l.address.street ?? undefined, addressLocality: l.address.city ?? undefined, postalCode: l.address.postcode ?? undefined, addressCountry: l.address.country ?? undefined },
-    geo: { "@type": "GeoCoordinates", latitude: l.location.lat, longitude: l.location.lon },
-  };
 
   return (
     <>
       <Header />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <Link href={`/search?${new URLSearchParams({ ...(l.category ? { category: l.category } : {}), ...(l.address.city ? { city: l.address.city } : {}), ...(l.address.country ? { country: l.address.country } : {}) })}`}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-900">
@@ -76,6 +73,7 @@ export default async function LeadPage({ params }: P) {
             </div>
             <h1 className="mt-3 text-3xl font-extrabold text-ink-950 sm:text-4xl">{l.name}</h1>
             <p className="mt-2 flex items-start gap-1.5 text-ink-500"><MapPin className="mt-1 h-4 w-4 shrink-0" /><span>{flag(l.address.country)} {address || "Address not listed"}</span></p>
+            <p className="mt-2 text-xs text-ink-500">A B2B lead record on LeadVeed, the lead database for agencies and sales teams. This is not {l.name}&apos;s own website.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {phone && <a href={`tel:${phone}`} className="btn-primary btn-sm"><Phone className="h-3.5 w-3.5" /> Call</a>}
               {phone && <a href={`https://wa.me/${phone.replace(/^\+/, "")}`} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>}

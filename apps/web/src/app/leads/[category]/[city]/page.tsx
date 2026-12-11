@@ -7,7 +7,7 @@ import { Header } from "@/components/Header";
 import { api, safe } from "@/lib/api";
 import { countryName, humanize, nf } from "@/lib/format";
 import { contactRule, PITCH } from "@/lib/pitch";
-import { findCategory, findCity, searchQs, SEO_CATEGORIES, SEO_CITIES, type SeoCategory, type SeoCity } from "@/lib/seo-pages";
+import { findCategory, findCity, leadTerm, searchQs, SEO_CATEGORIES, SEO_CITIES, type SeoCategory, type SeoCity } from "@/lib/seo-pages";
 import type { SearchResponse } from "@/lib/types";
 
 // The API client reads request headers, so these pages render on each request.
@@ -34,8 +34,9 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { all, noSite } = await load(c, city);
   const total = all?.summary.matching ?? 0, without = noSite?.summary.matching ?? 0;
   return {
-    title: `${c.many} in ${city.name} without a website: ${nf.format(without)} leads`,
-    description: `${nf.format(total)} ${c.many.toLowerCase()} in ${city.name}, ${countryName(city.country)}, and ${nf.format(without)} of them have no website. Get their phone numbers and addresses as a lead list. 100 free leads a month.`,
+    // Lead with "leads" / "lead list": buyer terms. "Dentists in Lahore" alone pulls people looking for a dentist.
+    title: `${leadTerm(c)} in ${city.name}: ${nf.format(without)} with no website`,
+    description: `Buy or export a ${c.one} lead list for ${city.name}, ${countryName(city.country)}: ${nf.format(total)} businesses, ${nf.format(without)} with no website, with phone numbers and addresses. For agencies and sales teams. 100 free leads a month.`,
     alternates: { canonical: `/leads/${c.slug}/${city.slug}` },
     robots: total < 10 ? { index: false, follow: true } : undefined,
   };
@@ -47,7 +48,7 @@ export default async function LeadLanding({ params }: P) {
   const s = all?.summary;
   const total = s?.matching ?? 0, without = noSite?.summary.matching ?? 0;
   const pct = total ? Math.round((without / total) * 100) : 0;
-  const answer = `LeadVeed lists ${nf.format(total)} ${c.many.toLowerCase()} in ${city.name}, ${countryName(city.country)}. ${nf.format(without)} of them (${pct}%) have no website, and ${nf.format(s?.withPhone ?? 0)} have a phone number, which makes them ready prospects for web design, SEO and marketing services.`;
+  const answer = `LeadVeed lists ${nf.format(total)} ${c.many.toLowerCase()} in ${city.name}, ${countryName(city.country)}. ${nf.format(without)} of them (${pct}%) have no website, and ${nf.format(s?.withPhone ?? 0)} have a phone number, which makes them ready prospects for web design, SEO and marketing services. This page is for agencies and sales teams building a prospect list, not a directory for finding a ${c.one}.`;
   // Both from the no-website search, so these are counts of prospects, not of every business.
   const phone = noSite?.summary.withPhone ?? 0, email = noSite?.summary.withEmail ?? 0;
   const share = (n: number) => (without ? Math.round((n / without) * 100) : 0);
@@ -64,7 +65,7 @@ export default async function LeadLanding({ params }: P) {
     "@graph": [
       { "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "Leads", item: "https://leadveed.com/leads" },
-        { "@type": "ListItem", position: 2, name: `${c.many} in ${city.name}` },
+        { "@type": "ListItem", position: 2, name: `${leadTerm(c)} in ${city.name}` },
       ] },
       { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ],
@@ -75,8 +76,8 @@ export default async function LeadLanding({ params }: P) {
       <Header />
       <main className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
-        <nav className="text-sm text-ink-500"><Link href="/leads" className="hover:text-ink-900">Leads</Link> / {c.many} in {city.name}</nav>
-        <h1 className="mt-3 text-4xl font-extrabold text-ink-950">{c.many} in {city.name} without a website</h1>
+        <nav className="text-sm text-ink-500"><Link href="/leads" className="hover:text-ink-900">Leads</Link> / {leadTerm(c)} in {city.name}</nav>
+        <h1 className="mt-3 text-4xl font-extrabold text-ink-950">{leadTerm(c)} in {city.name}: {c.many.toLowerCase()} without a website</h1>
         <p className="mt-4 text-lg leading-8 text-ink-700">{answer}</p>
 
         <dl className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
