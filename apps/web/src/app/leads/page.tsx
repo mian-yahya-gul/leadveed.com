@@ -19,7 +19,7 @@ export default function LeadsHub() {
         <p className="mt-4 text-lg text-ink-700">Pick a business type and a city to see how many are listed, how many have no website, and a sample of the leads.</p>
         {SEO_CATEGORIES.map((c) => (
           <section key={c.slug} className="mt-10">
-            <h2 className="text-xl font-bold text-ink-950">{c.many}</h2>
+            <h2 className="text-xl font-bold text-ink-950"><Link href={`/leads/${c.slug}`} className="hover:text-brand-700">{c.many}: email list and leads</Link></h2>
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
               {SEO_CITIES.map((city) => <Link key={city.slug} href={`/leads/${c.slug}/${city.slug}`} className="rounded-full border border-ink-200 px-3 py-1 text-ink-700 hover:bg-ink-50">{c.one} leads in {city.name}</Link>)}
             </div>

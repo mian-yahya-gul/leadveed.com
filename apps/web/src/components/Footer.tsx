@@ -27,7 +27,7 @@ export function Footer() {
             />
           </a>
         </div>
-        <FooterCol title="Product" links={[["Search leads", "/search"], ["Leads by city", "/leads"], ["Guides", "/guides"], ["Pricing", "/pricing"], ["LeadVeed vs Apollo", "/compare/leadveed-vs-apollo"], ["vs Google Maps scraping", "/compare/leadveed-vs-google-maps-scraping"], ["Dashboard", "/dashboard"], ["Contact us", "/contact"]]} />
+        <FooterCol title="Product" links={[["Search leads", "/search"], ["Leads by city", "/leads"], ["Guides", "/guides"], ["Pricing", "/pricing"], ["LeadVeed vs Apollo", "/compare/leadveed-vs-apollo"], ["vs Google Maps scraping", "/compare/leadveed-vs-google-maps-scraping"], ["Frontage Leads alternative", "/compare/frontage-leads-alternative"], ["Dashboard", "/dashboard"], ["Contact us", "/contact"]]} />
         <FooterCol title="Data" links={[["Data sources and licences", "/data-licensing"], ["Remove my data", "/remove-my-data"], ["Data quality score", "/data-licensing#quality"]]} />
         <FooterCol title="Legal" links={[["Privacy policy", "/privacy"], ["Terms of service", "/terms"], ["Refund policy", "/refunds"]]} />
       </div>

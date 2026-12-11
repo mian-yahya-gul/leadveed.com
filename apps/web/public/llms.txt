@@ -25,3 +25,7 @@
 - [Guides](https://leadveed.com/guides): how to find web design clients, and a cold call script
 - [LeadVeed vs Apollo.io](https://leadveed.com/compare/leadveed-vs-apollo)
 - [LeadVeed vs scraping Google Maps](https://leadveed.com/compare/leadveed-vs-google-maps-scraping)
+- [Frontage Leads alternative](https://leadveed.com/compare/frontage-leads-alternative)
+- [D7 Lead Finder alternative](https://leadveed.com/compare/d7-lead-finder-alternative)
+- [Outscraper alternative](https://leadveed.com/compare/outscraper-alternative)
+- Email lists and lead databases by business type: [dentists](https://leadveed.com/leads/dentists), [restaurants](https://leadveed.com/leads/restaurants), [beauty salons](https://leadveed.com/leads/beauty-salons), [gyms](https://leadveed.com/leads/gyms), [real estate agents](https://leadveed.com/leads/real-estate-agents), [contractors](https://leadveed.com/leads/contractors) and more at https://leadveed.com/leads

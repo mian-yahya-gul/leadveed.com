@@ -24,7 +24,7 @@ export default async function Compare({ params }: P) {
   const ld = {
     "@context": "https://schema.org", "@type": "Article", headline: c.title, description: c.description,
     author: { "@type": "Organization", name: "LeadVeed", url: "https://leadveed.com" },
-    publisher: { "@type": "Organization", name: "LeadVeed" }, dateModified: "2026-12-04",
+    publisher: { "@type": "Organization", name: "LeadVeed" }, dateModified: c.updated,
   };
   return (
     <>
@@ -32,7 +32,7 @@ export default async function Compare({ params }: P) {
       <main className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
         <h1 className="text-4xl font-extrabold text-ink-950">{c.title}</h1>
-        <p className="mt-2 text-sm text-ink-500">Updated 4 December 2026</p>
+        <p className="mt-2 text-sm text-ink-500">Updated {new Date(`${c.updated}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</p>
         <p className="mt-5 text-lg leading-8 text-ink-700">{c.answer}</p>
         <h2 className="mt-10 text-2xl font-bold text-ink-950">Side by side</h2>
         <div className="mt-4 overflow-x-auto rounded-2xl border border-ink-100">
