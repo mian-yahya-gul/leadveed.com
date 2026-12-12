@@ -38,3 +38,11 @@ def test_req_without_retries_raises(monkeypatch):
         pass
     else:
         raise AssertionError("expected the error")
+
+
+def test_read_ids_dedupes_in_chunks(tmp_path):
+    from leadveed_pipeline import index
+    f = tmp_path / "ids.txt"
+    f.write_text("a\nb\na\n\nc\nd\nb\ne\n")
+    assert list(index._read_ids(f, 2)) == [["a", "b"], ["c", "d"], ["e"]]
+    assert list(index._read_ids(tmp_path / "none.txt", 2)) == []

@@ -10,6 +10,7 @@ import logging
 import os
 import time
 from datetime import date, datetime
+from pathlib import Path
 
 import psycopg
 import requests
@@ -142,6 +143,69 @@ def rebuild(dsn: str, ts_url: str, ts_key: str, batch: int = 20_000, where: str 
         ts.req("DELETE", f"/collections/{old}")
     log.info("index: alias %s -> %s (%s docs)", ALIAS, name, f"{total:,}")
     return total
+
+
+def _read_ids(path: Path, chunk: int):
+    """Unique ids from a file of one id per line, in chunks."""
+    if not path or not Path(path).exists():
+        return
+    seen: set[str] = set()
+    out: list[str] = []
+    with open(path) as f:
+        for ln in f:
+            i = ln.strip()
+            if i and i not in seen:
+                seen.add(i)
+                out.append(i)
+                if len(out) == chunk:
+                    yield out
+                    out = []
+    if out:
+        yield out
+
+
+def has_index(ts_url: str, ts_key: str) -> bool:
+    try:
+        Typesense(ts_url, ts_key).req("GET", f"/aliases/{ALIAS}")
+        return True
+    except RuntimeError:
+        return False
+
+
+def refresh(dsn: str, ts_url: str, ts_key: str, written_ids: Path | None, removed_ids: Path | None,
+            pacer=None, batch: int = 5_000) -> dict:
+    """Bring the live index up to date with only the leads an import wrote or removed.
+
+    A full rebuild fills a second collection next to the live one, which needs twice the index's
+    RAM; on the free 12 GB server that pushed everything into swap. This touches just the changed
+    documents in place, in small batches.
+    """
+    ts = Typesense(ts_url, ts_key)
+    extra = countries_where(os.environ.get("TYPESENSE_COUNTRIES"))
+    upserted = removed = 0
+    with psycopg.connect(dsn) as conn:
+        conn.execute("SET statement_timeout = 0")
+        for ids in _read_ids(written_ids, batch):
+            rows = conn.execute(SELECT + " WHERE id = ANY(%s)" + (f" AND {extra}" if extra else ""), (ids,)).fetchall()
+            conn.commit()
+            if rows:
+                body = "\n".join(json.dumps(_doc(r), ensure_ascii=False) for r in rows)
+                res = ts.req("POST", f"/collections/{ALIAS}/documents/import?action=upsert&batch_size=1000",
+                             data=body.encode(), headers={"Content-Type": "text/plain"}, timeout=600, retries=4)
+                failed = [ln for ln in res.text.splitlines() if '"success":false' in ln]
+                if failed:
+                    log.warning("index: %d docs failed in batch, first: %s", len(failed), failed[0][:300])
+            upserted += len(rows)
+            if pacer:
+                pacer.pace()
+    for ids in _read_ids(removed_ids, 1_000):
+        for i in ids:  # one call each: a filter on id needs a newer Typesense, and a 404 (never indexed) is fine
+            r = ts.s.delete(f"{ts.url}/collections/{ALIAS}/documents/{requests.utils.quote(i, safe='')}", timeout=60)
+            if r.status_code not in (200, 404):
+                log.warning("index: delete %s returned %s", i, r.status_code)
+        removed += len(ids)
+    log.info("index: refreshed %s docs, removed %s", f"{upserted:,}", f"{removed:,}")
+    return {"upserted": upserted, "removed": removed}
 
 
 def upsert_ids(dsn: str, ts_url: str, ts_key: str, ids: list[str]) -> None:

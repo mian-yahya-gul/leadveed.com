@@ -60,7 +60,7 @@ def partition_raw(raw_file: Path, out_dir: Path, memory_limit: str) -> dict[str,
         shutil.rmtree(out_dir)
     con = duckdb.connect()
     con.execute(f"SET memory_limit = '{memory_limit}'")
-    con.execute("SET threads = 2")  # the free server has 2 cores; more threads means more buffers
+    con.execute(f"SET threads = {int(os.environ.get('DUCKDB_THREADS', '1'))}")  # 2 cores; leave one for the site
     con.execute("SET preserve_insertion_order = false")
     con.execute(f"SET temp_directory = {_q(out_dir.parent / 'duckdb_tmp')}")
     # ~200 country folders: by default DuckDB keeps 100 files open, each buffering a 122k-row group of
@@ -245,4 +245,4 @@ def atp_world_file(data_dir: Path) -> tuple[str | None, Path | None]:
 
 
 def default_memory() -> str:
-    return os.environ.get("DUCKDB_MEMORY_LIMIT", "4GB")
+    return os.environ.get("DUCKDB_MEMORY_LIMIT", "1GB")

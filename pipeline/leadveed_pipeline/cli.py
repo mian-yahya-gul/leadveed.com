@@ -21,7 +21,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import alltheplaces, index, load, merge, overture, world
+from . import alltheplaces, index, load, merge, overture, throttle, world
 
 log = logging.getLogger("leadveed")
 
@@ -42,6 +42,21 @@ def read_state(data_dir: Path) -> dict:
 
 def write_state(data_dir: Path, st: dict) -> None:
     state_path(data_dir).write_text(json.dumps(st, indent=2))
+
+
+def update_index(load_stats: dict):
+    """Refresh Typesense with what the load changed; build it from scratch only if there is none yet."""
+    if not os.environ.get("TYPESENSE_URL"):
+        return None
+    dsn, url, key = os.environ["DATABASE_URL"], os.environ["TYPESENSE_URL"], os.environ["TYPESENSE_API_KEY"]
+    written, removed = Path(load_stats["written_ids"]), Path(load_stats["removed_ids"])
+    if index.has_index(url, key):
+        out = index.refresh(dsn, url, key, written, removed, pacer=throttle.Pacer())
+    else:
+        out = index.rebuild(dsn, url, key)
+    for p in (written, removed, written.with_name(written.name.replace(".written-ids.txt", ".progress.json"))):
+        p.unlink(missing_ok=True)
+    return out
 
 
 def cmd_check(args) -> int:
@@ -65,6 +80,13 @@ def cmd_run(args) -> int:
         return 0
 
     ov_file = Path(args.overture_file) if args.overture_file else data_dir / "overture" / f"{release}.parquet"
+    csv_path = data_dir / "out" / f"leads-{release}.csv"
+    if csv_path.exists() and load.Progress(csv_path, release).get("merged") and not args.force and not args.skip_load:
+        # the merge finished on an earlier night and the load was stopped part way: carry on loading
+        log.info("run: resuming the load of %s", csv_path)
+        stats = {"load": load.load_csv(os.environ["DATABASE_URL"], csv_path, release, countries)}
+        stats["indexed"] = update_index(stats["load"])
+        return _finish(data_dir, st, release, None, csv_path, ov_file, stats)
     if not args.skip_download and not args.overture_file:
         if ov_file.exists() and not args.force:
             log.info("overture: reusing %s from an earlier, interrupted run", ov_file)
@@ -82,12 +104,12 @@ def cmd_run(args) -> int:
     db = data_dir / "work.duckdb"
     if db.exists():
         db.unlink()
-    con = merge.connect(db, memory_limit=os.environ.get("DUCKDB_MEMORY_LIMIT", "12GB"))
+    con = merge.connect(db, memory_limit=os.environ.get("DUCKDB_MEMORY_LIMIT", "1GB"))
     stats = merge.run(con, [ov_file], atp_file, countries,
                       float(os.environ.get("LEADVEED_MIN_CONFIDENCE", "0.3")))
-    csv_path = data_dir / "out" / f"leads-{release}.csv"
     merge.export_csv(con, csv_path, release)
     con.close()
+    load.Progress(csv_path, release).set(merged=True)
     db.unlink(missing_ok=True)
     shutil.rmtree(data_dir / "duckdb_tmp", ignore_errors=True)
 
@@ -95,16 +117,18 @@ def cmd_run(args) -> int:
         log.info("Skipping load (--skip-load). CSV at %s", csv_path)
         return 0
     stats["load"] = load.load_csv(os.environ["DATABASE_URL"], csv_path, release, countries)
-    if os.environ.get("TYPESENSE_URL"):
-        stats["indexed"] = index.rebuild(os.environ["DATABASE_URL"], os.environ["TYPESENSE_URL"],
-                                         os.environ["TYPESENSE_API_KEY"])
+    stats["indexed"] = update_index(stats["load"])
+    return _finish(data_dir, st, release, atp_run, csv_path, ov_file, stats)
+
+
+def _finish(data_dir: Path, st: dict, release: str, atp_run, csv_path: Path, ov_file: Path, stats: dict) -> int:
     csv_path.unlink(missing_ok=True)
     merge.dup_path(csv_path).unlink(missing_ok=True)
     # keep only the newest Overture download to save disk
     for old in (data_dir / "overture").glob("*.parquet"):
         if old != ov_file:
             old.unlink()
-    st.update({"overture": release, "alltheplaces": atp_run, "last_stats": stats})
+    st.update({"overture": release, "alltheplaces": atp_run or st.get("alltheplaces"), "last_stats": stats})
     write_state(data_dir, st)
     log.info("Import finished: %s", json.dumps(stats, default=str))
     return 0
@@ -143,9 +167,7 @@ def cmd_load(args) -> int:
     csv_path = Path(args.csv)
     release = args.release or csv_path.stem.removeprefix("leads-")
     stats = {"load": load.load_csv(os.environ["DATABASE_URL"], csv_path, release, env_countries())}
-    if os.environ.get("TYPESENSE_URL"):
-        stats["indexed"] = index.rebuild(os.environ["DATABASE_URL"], os.environ["TYPESENSE_URL"],
-                                         os.environ["TYPESENSE_API_KEY"])
+    stats["indexed"] = update_index(stats["load"])
     st = read_state(data_dir)
     st.update({"overture": release, "last_stats": stats})
     write_state(data_dir, st)
@@ -183,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--force", action="store_true")
     w.set_defaults(fn=cmd_world)
     sub.add_parser("check").set_defaults(fn=cmd_check)
-    sub.add_parser("index").set_defaults(fn=cmd_index)
+    sub.add_parser("index", help="full Typesense rebuild (needs twice the index RAM; the nightly run refreshes in place)").set_defaults(fn=cmd_index)
     args = p.parse_args(argv)
     return args.fn(args)
 
