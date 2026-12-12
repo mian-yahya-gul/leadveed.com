@@ -80,9 +80,10 @@ if [[ ! -f $ENV_FILE ]]; then
   curl -fsSL "https://raw.githubusercontent.com/mian-yahya-gul/leadveed.com/${BRANCH}/infra/oracle/leadveed.env.example" -o $ENV_FILE 2>/dev/null \
     || cp "$(dirname "$0")/leadveed.env.example" $ENV_FILE
   sed -i "s/__DB_PASSWORD__/$DB_PASSWORD/; s/__TYPESENSE_KEY__/$TS_KEY/; s/__INTERNAL_KEY__/$INTERNAL_KEY/" $ENV_FILE
-  # DuckDB gets about a sixth of RAM during imports (4 GB on a 24 GB server, 2 GB on 12 GB):
-  # Typesense keeps ~8 GB of main-market leads in RAM and Postgres needs its share too.
-  sed -i "s/^DUCKDB_MEMORY_LIMIT=.*/DUCKDB_MEMORY_LIMIT=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 / 1024 / 6 ))GB/" $ENV_FILE
+  # DuckDB gets about a twelfth of RAM during imports (1 GB on the free 12 GB server, 2 GB on 24 GB):
+  # Typesense keeps ~7.5 GB of main-market leads in RAM and Postgres needs its share too. The import
+  # unit caps the whole job at 2.5 GB (leadveed-import.service), so keep this well under that.
+  sed -i "s/^DUCKDB_MEMORY_LIMIT=.*/DUCKDB_MEMORY_LIMIT=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 / 1024 / 12 ))GB/" $ENV_FILE
   chmod 600 $ENV_FILE && chown leadveed:leadveed $ENV_FILE
   echo "Created $ENV_FILE"
 fi

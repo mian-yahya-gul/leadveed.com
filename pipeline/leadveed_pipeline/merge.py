@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from importlib import resources
 from pathlib import Path
 
@@ -30,8 +31,9 @@ def connect(db_path: Path | None = None, memory_limit: str = "12GB", threads: in
     con = duckdb.connect(str(db_path) if db_path else ":memory:")
     con.execute(f"SET memory_limit = '{memory_limit}'")
     con.execute("SET preserve_insertion_order = false")
-    if threads:
-        con.execute(f"SET threads = {int(threads)}")
+    # one thread by default: the free server has 2 cores and the site needs the other one
+    threads = threads or int(os.environ.get("DUCKDB_THREADS", "1"))
+    con.execute(f"SET threads = {int(threads)}")
     if db_path:
         con.execute(f"SET temp_directory = {_q(Path(db_path).parent / 'duckdb_tmp')}")
     con.execute(_sql("macros.sql"))

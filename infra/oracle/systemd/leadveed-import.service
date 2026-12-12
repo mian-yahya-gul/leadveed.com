@@ -6,13 +6,36 @@ After=network-online.target postgresql.service typesense-server.service
 Type=oneshot
 User=leadveed
 WorkingDirectory=/srv/leadveed/app/pipeline
-# Leave room for Postgres, Typesense and the site; leadveed.env can override this.
-Environment=DUCKDB_MEMORY_LIMIT=4GB
+# Leave room for Postgres, Typesense and the site; leadveed.env can override these.
+Environment=DUCKDB_MEMORY_LIMIT=1GB
+Environment=DUCKDB_THREADS=1
 EnvironmentFile=/etc/leadveed/leadveed.env
 # Imports only when a new Overture release is out (the command exits early otherwise).
+# A load stopped part way (a reboot, a manual stop) resumes from where it was on the next run.
 ExecStart=/srv/leadveed/venv/bin/python -m leadveed_pipeline run
 # Then every other country as compact Parquet files the API searches directly (also exits early when current).
 ExecStart=/srv/leadveed/venv/bin/python -m leadveed_pipeline world
-Nice=10
-IOSchedulingClass=idle
-TimeoutStartSec=12h
+
+# On 12 Dec 2026 this job ground the one shared disk for 8 hours and the site went down. The limits
+# below keep it in its lane. (IOSchedulingClass=idle did nothing: it only works with the BFQ
+# disk scheduler and this server uses mq-deadline.)
+# Memory: the server has 12 GB and Typesense alone holds ~7.5 GB. MemoryHigh makes the kernel
+# reclaim this job's own page cache first instead of Postgres's, and no swap means DuckDB spills
+# to its temp files (which it is built for) rather than thrashing the swap file on the same disk.
+MemoryHigh=2G
+MemoryMax=2560M
+MemorySwapMax=0
+OOMScoreAdjust=500
+# CPU: at most most of one of the two cores, and the lowest share when the site is busy.
+CPUQuota=80%
+CPUWeight=10
+Nice=19
+# Disk: hard caps on this job's own reads and writes (io.max works with any scheduler).
+# Work the loader hands to Postgres is paced by the loader itself (pipeline/leadveed_pipeline/throttle.py).
+IOReadBandwidthMax=/srv/leadveed 20M
+IOWriteBandwidthMax=/srv/leadveed 12M
+IOReadIOPSMax=/srv/leadveed 300
+IOWriteIOPSMax=/srv/leadveed 200
+IOWeight=10
+# Throttled, a new release can take most of a day; the timer never starts a second run meanwhile.
+TimeoutStartSec=infinity

@@ -93,6 +93,17 @@ journalctl -fu leadveed-import        # follow progress; roughly 2-4 hours the f
 After that the nightly timer checks for a new Overture release and imports it automatically (about monthly).
 All The Places is refreshed at the same time.
 
+Monthly imports run while the site is live, on the same disk, so they are throttled (after the 12 Dec 2026
+outage, when an unthrottled import ground the disk for 8 hours):
+
+- `leadveed-import.service` caps the job at 2.5 GB of RAM with no swap, under one core, and 20 MB/s reads and
+  12 MB/s writes on the data disk.
+- The loader writes to Postgres in batches of 50k rows, rests as long as each batch took, and pauses while the
+  disk is under pressure (`LEADVEED_IMPORT_DUTY`, `LEADVEED_IMPORT_MAX_IO_PSI`). It never drops the live
+  table's indexes, and a stopped load resumes where it was on the next run.
+- Typesense is refreshed in place with only the leads that changed. `leadveed_pipeline index` (a full rebuild)
+  needs twice the index's RAM, so run it only on a quiet server with RAM to spare.
+
 ## 5. Web app
 
 The Next.js web app runs on the same Oracle server, so it costs nothing and has no hosting limits.
