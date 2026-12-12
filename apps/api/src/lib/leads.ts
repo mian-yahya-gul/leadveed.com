@@ -162,15 +162,16 @@ export async function unlockedSet(userId: string | null, ids: string[]): Promise
 
 export async function similar(row: LeadRow, limit = 6): Promise<LeadRow[]> {
   const { rows } = await pool.query<LeadRow>(
-    // Find nearby rows through the geo index first, at most a few hundred, then pick the best of them.
-    // Left to itself the planner walked the quality index across the whole table looking for matches,
-    // which on a slow disk took a minute per lead page.
+    // Read only the 500 nearest leads (a nearest-neighbour walk of the geo index), then pick the best
+    // in the same category. Filtering by category inside the 5 km circle read every lead in it: in a
+    // dense city that is 100k+ rows from a slow disk, about 30 s per lead page.
     `WITH near AS MATERIALIZED (
        SELECT ${LEAD_COLS} FROM places
-       WHERE ST_DWithin(geom, ST_SetSRID(ST_MakePoint($4, $3), 4326)::geography, 5000)
-         AND id <> $1 AND category IS NOT DISTINCT FROM $2
-       LIMIT 300)
-     SELECT * FROM near ORDER BY quality_score DESC LIMIT $5`,
+       WHERE id <> $1
+       ORDER BY geom <-> ST_SetSRID(ST_MakePoint($4, $3), 4326)::geography
+       LIMIT 500)
+     SELECT * FROM near WHERE category IS NOT DISTINCT FROM $2
+     ORDER BY quality_score DESC LIMIT $5`,
     [row.id, row.category, row.lat, row.lon, limit]);
   return rows;
 }
