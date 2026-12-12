@@ -87,13 +87,31 @@ export async function runOnce(limit: number): Promise<number> {
   const requested = await runRequested(limit);
   limit -= requested;
   if (limit <= 0) return requested;
-  const { rows } = await pool.query<{ id: string; url: string }>(
+  // Two cheap queries instead of one that sorted every lead with a domain (millions of rows) every
+  // 15 minutes: that full scan kept the server's slow disk busy all day.
+  // 1. Leads someone unlocked in the last week (a small slice of the unlocks table).
+  const recent = await pool.query<{ id: string; url: string }>(
     `SELECT p.id, p.websites[1] AS url FROM places p
-     LEFT JOIN LATERAL (SELECT max(created_at) AS t FROM unlocks u WHERE u.place_id = p.id) u ON true
+     JOIN (SELECT place_id, max(created_at) AS t FROM unlocks WHERE created_at > now() - interval '7 days'
+           GROUP BY place_id ORDER BY t DESC LIMIT 1000) u ON u.place_id = p.id
      WHERE p.domain IS NOT NULL
        AND (p.pagespeed_checked_at IS NULL OR p.pagespeed_checked_at < now() - interval '90 days')
-     ORDER BY (u.t > now() - interval '7 days') DESC NULLS LAST, p.pagespeed_checked_at NULLS FIRST, p.quality_score DESC
-     LIMIT $1`, [limit]);
+     ORDER BY u.t DESC LIMIT $1`, [limit]);
+  const rows = recent.rows;
+  if (rows.length < limit) {
+    // 2. Never checked first, then the oldest checks, along places_pagespeed_due; best leads first within
+    //    a window a few times the batch size, so the index does the work and nothing is sorted at scale.
+    const rest = await pool.query<{ id: string; url: string }>(
+      `SELECT id, url FROM (
+         SELECT id, websites[1] AS url, quality_score FROM places
+         WHERE domain IS NOT NULL
+           AND (pagespeed_checked_at IS NULL OR pagespeed_checked_at < now() - interval '90 days')
+           AND id <> ALL($2::text[])
+         ORDER BY pagespeed_checked_at NULLS FIRST LIMIT $3) w
+       ORDER BY quality_score DESC LIMIT $1`,
+      [limit - rows.length, rows.map((r) => r.id), (limit - rows.length) * 5]);
+    rows.push(...rest.rows);
+  }
   return requested + await auditMany(rows);
 }
 
