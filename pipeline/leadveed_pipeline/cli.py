@@ -102,13 +102,35 @@ def cmd_run(args) -> int:
             log.error("All The Places download failed, continuing with Overture only: %s", e)
 
     db = data_dir / "work.duckdb"
-    if db.exists():
-        db.unlink()
-    con = merge.connect(db, memory_limit=os.environ.get("DUCKDB_MEMORY_LIMIT", "1GB"))
-    stats = merge.run(con, [ov_file], atp_file, countries,
-                      float(os.environ.get("LEADVEED_MIN_CONFIDENCE", "0.3")))
-    merge.export_csv(con, csv_path, release)
-    con.close()
+    # Merge one country (or band of a big one) at a time: the whole set at once needed more memory
+    # than the import may use without starving the site (DuckDB ran out at 1 GB on 13 Dec).
+    part_dir = data_dir / "out" / f"parts-{release}"
+    part_dir.mkdir(parents=True, exist_ok=True)
+    stats: dict = {}
+    for i, (cc, band) in enumerate(merge.parts(countries)):
+        part = part_dir / f"part{i:02d}.csv"
+        done = part.with_suffix(".done")
+        label = ",".join(cc or ["world"]) + (f" lon {band[0]}..{band[1]}" if band else "")
+        if done.exists() and part.exists():
+            log.info("merge: part %s (%s) already done", i, label)
+            continue
+        db.unlink(missing_ok=True)
+        con = merge.connect(db, memory_limit=os.environ.get("DUCKDB_MEMORY_LIMIT", "1GB"))
+        st = merge.run(con, [ov_file], atp_file, cc, float(os.environ.get("LEADVEED_MIN_CONFIDENCE", "0.3")),
+                       lon_range=band)
+        merge.export_csv(con, part, release)
+        con.close()
+        db.unlink(missing_ok=True)
+        shutil.rmtree(data_dir / "duckdb_tmp", ignore_errors=True)
+        done.write_text("ok")
+        log.info("merge: part %s (%s) done: %s", i, label, st)
+        for k, v in st.items():
+            if isinstance(v, int):
+                stats[k] = stats.get(k, 0) + v
+    part_files = sorted(p for p in part_dir.glob("part??.csv"))
+    _concat(part_files, csv_path)
+    _concat([merge.dup_path(p) for p in part_files], merge.dup_path(csv_path))
+    shutil.rmtree(part_dir, ignore_errors=True)
     load.Progress(csv_path, release).set(merged=True)
     db.unlink(missing_ok=True)
     shutil.rmtree(data_dir / "duckdb_tmp", ignore_errors=True)
@@ -119,6 +141,18 @@ def cmd_run(args) -> int:
     stats["load"] = load.load_csv(os.environ["DATABASE_URL"], csv_path, release, countries)
     stats["indexed"] = update_index(stats["load"])
     return _finish(data_dir, st, release, atp_run, csv_path, ov_file, stats)
+
+
+def _concat(parts: list[Path], out: Path) -> None:
+    """Join CSV files that share a header line into one."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "wb") as w:
+        for n, p in enumerate(p for p in parts if p.exists()):
+            with open(p, "rb") as r:
+                header = r.readline()
+                if n == 0:
+                    w.write(header)
+                shutil.copyfileobj(r, w, 8 << 20)
 
 
 def _finish(data_dir: Path, st: dict, release: str, atp_run, csv_path: Path, ov_file: Path, stats: dict) -> int:
