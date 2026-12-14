@@ -41,9 +41,17 @@ def connect(db_path: Path | None = None, memory_limit: str = "12GB", threads: in
 
 
 def run(con: duckdb.DuckDBPyConnection, overture_files: list[Path], atp_file: Path | None,
-        countries: list[str] | None = None, min_confidence: float = 0.3) -> dict:
+        countries: list[str] | None = None, min_confidence: float = 0.3,
+        lon_range: tuple[float, float] | None = None) -> dict:
+    """lon_range (west, east): keep only places in that longitude band, so a big country merges in parts."""
     files = "[" + ", ".join(_q(f) for f in overture_files) + "]"
-    con.execute(f"CREATE OR REPLACE VIEW overture_raw AS SELECT * FROM read_parquet({files}, union_by_name = true)")
+    where = []
+    if countries:
+        where.append("upper(addresses[1].country) IN (" + ", ".join(_q(c.upper()) for c in countries) + ")")
+    if lon_range:
+        where.append(f"(bbox.xmin + bbox.xmax) / 2 >= {float(lon_range[0])} AND (bbox.xmin + bbox.xmax) / 2 < {float(lon_range[1])}")
+    con.execute(f"CREATE OR REPLACE VIEW overture_raw AS SELECT * FROM read_parquet({files}, union_by_name = true)"
+                + (" WHERE " + " AND ".join(where) if where else ""))
     con.execute(f"SET VARIABLE min_confidence = {float(min_confidence)}")
     con.execute(_sql("normalize_overture.sql"))
     if atp_file and Path(atp_file).exists():
@@ -55,6 +63,8 @@ def run(con: duckdb.DuckDBPyConnection, overture_files: list[Path], atp_file: Pa
         cl = "[" + ", ".join(_q(c.upper()) for c in countries) + "]"
         con.execute(f"DELETE FROM ov WHERE NOT list_contains({cl}, country)")
         con.execute(f"DELETE FROM atp_raw WHERE NOT list_contains({cl}, country)")
+    if lon_range:
+        con.execute(f"DELETE FROM atp_raw WHERE NOT (lon >= {float(lon_range[0])} AND lon < {float(lon_range[1])})")
     con.execute(_sql("merge.sql"))
     stats = con.execute("""
         SELECT
@@ -72,6 +82,25 @@ def run(con: duckdb.DuckDBPyConnection, overture_files: list[Path], atp_file: Pa
 
 
 PG_ARRAY = """'{' || array_to_string(['"' || replace(replace(e, '\\', '\\\\'), '"', '\\"') || '"' FOR e IN coalesce({col}, []) IF e IS NOT NULL], ',') || '}'"""
+
+
+# Countries too big to merge in one go within the import's memory cap, split into longitude bands
+# (west edge, ..., east edge). A duplicate pair straddling a band edge stays two leads; that's rare.
+SPLIT = {"US": [-180.0, -110.0, -98.0, -90.0, -84.0, -78.0, 180.0]}
+
+
+def parts(countries: list[str] | None) -> list[tuple[list[str] | None, tuple[float, float] | None]]:
+    """Merge parts: one per country (bands for the SPLIT ones). No countries = the whole world in one part."""
+    if not countries:
+        return [(None, None)]
+    out: list[tuple[list[str] | None, tuple[float, float] | None]] = []
+    for c in countries:
+        edges = SPLIT.get(c.upper())
+        if edges:
+            out += [([c], (edges[i], edges[i + 1])) for i in range(len(edges) - 1)]
+        else:
+            out.append(([c], None))
+    return out
 
 
 def export_csv(con: duckdb.DuckDBPyConnection, out: Path, release: str) -> Path:
